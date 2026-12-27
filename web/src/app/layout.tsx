@@ -14,7 +14,7 @@ const instrumentSerif = Instrument_Serif({
 
 const geistSans = Geist({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-geist",
   display: "swap",
 });
@@ -31,7 +31,14 @@ export const metadata: Metadata = {
   description:
     "Your agent talks first. You only meet when both sides say yes. Private agent intros on Arc, backed by a refundable USDC stake.",
   applicationName: "Pairc",
-  icons: { icon: "/favicon.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

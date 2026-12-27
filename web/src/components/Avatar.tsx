@@ -1,18 +1,18 @@
 import { initials } from "@/lib/format";
 
 const PERSONA: Record<string, string> = {
-  "Maya Chen": "#1452C4",
-  "Leo Park": "#C2410C",
+  "Maya Chen": "#1F4FD0",
+  "Leo Park": "#9A3F08",
   "Aisha Rahman": "#0E6F4A",
-  "Diego Alvarez": "#8A4B08",
-  "Priya Shah": "#123E6B",
+  "Diego Alvarez": "#9A3F08",
+  "Priya Shah": "#1840B8",
   "Noah Kim": "#0F5C6B",
   "Elena Volkova": "#3F5C3A",
   "Sam Okonkwo": "#1F4E79",
-  "Dev Viewer": "#123E6B",
+  "Dev Viewer": "#1840B8",
 };
 
-const FALLBACK = ["#1452C4", "#C2410C", "#0E6F4A", "#8A4B08", "#123E6B", "#0F5C6B", "#9A3412", "#1F4E79"];
+const FALLBACK = ["#1F4FD0", "#9A3F08", "#0E6F4A", "#1840B8", "#0F5C6B", "#3F5C3A", "#1F4E79", "#9A3412"];
 
 export function avatarColor(name: string): string {
   if (PERSONA[name]) return PERSONA[name];

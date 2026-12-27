@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
-import { PaircMark, PaircWordmark } from "./PaircMark";
+import { PaircWordmark } from "./PaircMark";
 import { WalletButton } from "./WalletButton";
 
 const links = [
@@ -76,8 +76,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <footer className="border-t border-border-subtle pb-20 md:pb-0">
           <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-5 py-8 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="flex items-center gap-2 text-ink-primary">
-              <PaircMark size={20} />
-              <span className="font-semibold tracking-[-0.045em] text-brand">pairc</span>
+              <PaircWordmark size={22} />
               <span>Built on Arc · USDC-native</span>
             </div>
             <div className="flex flex-wrap gap-4">

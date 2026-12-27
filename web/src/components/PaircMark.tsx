@@ -1,91 +1,68 @@
-export type MarkVariant = "bridge" | "rings" | "interlock";
-export type MarkTone = "brand" | "mono" | "inverse";
+import { MARK_BLUE, MARK_NODE, MARK_ORANGE, MARK_TRANSFORM, MARK_VIEWBOX } from "./markPaths";
 
-const TONES: Record<MarkTone, { left: string; right: string; bridge: string }> = {
-  brand: { left: "#1452C4", right: "#C2410C", bridge: "#123E6B" },
-  mono: { left: "#121619", right: "#121619", bridge: "#121619" },
-  inverse: { left: "#F7F5F0", right: "#F4C7B0", bridge: "#F7F5F0" },
-};
+export type MarkSurface = "light" | "dark";
 
 export function PaircMark({
   size = 28,
+  surface = "light",
   active = false,
-  variant = "bridge",
-  tone = "brand",
+  animate = false,
   className = "",
 }: {
   size?: number;
+  surface?: MarkSurface;
   active?: boolean;
-  variant?: MarkVariant;
-  tone?: MarkTone;
+  animate?: boolean;
   className?: string;
 }) {
-  const colors = active
-    ? { left: "#0E6F4A", right: "#0E6F4A", bridge: "#0E6F4A" }
-    : TONES[tone];
-
+  const node = surface === "dark" ? "#ECEAE4" : "#121619";
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox={MARK_VIEWBOX}
       fill="none"
       aria-hidden="true"
-      className={className}
+      data-matched={active ? "true" : undefined}
+      className={`${animate ? "pairc-mark-animate" : ""} ${className}`}
     >
-      {variant === "bridge" ? <BridgeMark colors={colors} /> : null}
-      {variant === "rings" ? <RingsMark colors={colors} /> : null}
-      {variant === "interlock" ? <InterlockMark colors={colors} /> : null}
+      <g transform={MARK_TRANSFORM} fillRule="evenodd">
+        <path className="pairc-node pairc-node-blue" fill="#467DFF" d={MARK_BLUE} />
+        <path className="pairc-node pairc-node-orange" fill="#FF8028" d={MARK_ORANGE} />
+        <path className="pairc-node pairc-node-white" fill={node} d={MARK_NODE} />
+      </g>
     </svg>
-  );
-}
-
-function BridgeMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
-  return (
-    <>
-      <path d="M4.4 26.4V12.6" stroke={colors.left} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="9.5" cy="12.2" r="4.15" stroke={colors.left} strokeWidth="2.4" />
-      <circle cx="22.5" cy="12.2" r="4.15" stroke={colors.right} strokeWidth="2.4" />
-      <path d="M27.6 26.4V12.6" stroke={colors.right} strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M6.6 7.6C10.2 3.2 21.8 3.2 25.4 7.6" stroke={colors.bridge} strokeWidth="2.2" strokeLinecap="round" />
-    </>
-  );
-}
-
-function RingsMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
-  return (
-    <>
-      <circle cx="11" cy="18" r="6.2" stroke={colors.left} strokeWidth="2.6" />
-      <circle cx="21" cy="18" r="6.2" stroke={colors.right} strokeWidth="2.6" />
-      <path d="M7 12.5C9.5 5.5 22.5 5.5 25 12.5" stroke={colors.bridge} strokeWidth="2.4" strokeLinecap="round" />
-    </>
-  );
-}
-
-function InterlockMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
-  return (
-    <>
-      <circle cx="12.2" cy="16" r="7" stroke={colors.left} strokeWidth="2.6" />
-      <circle cx="19.8" cy="16" r="7" stroke={colors.right} strokeWidth="2.6" />
-      <path d="M12.2 9C14.5 4.8 17.5 4.8 19.8 9" stroke={colors.bridge} strokeWidth="2.2" strokeLinecap="round" />
-    </>
   );
 }
 
 export function PaircWordmark({
   size = 26,
-  tone = "brand",
+  surface = "light",
+  animate = false,
 }: {
   size?: number;
-  tone?: MarkTone;
+  surface?: MarkSurface;
+  animate?: boolean;
 }) {
   return (
     <span className="flex items-center gap-2">
-      <PaircMark size={size} tone={tone} />
+      <PaircMark size={size} surface={surface} animate={animate} />
       <span
-        className={`text-[18px] font-semibold tracking-[-0.045em] ${tone === "inverse" ? "text-white" : "text-brand"}`}
+        className="pairc-wordmark"
+        style={{
+          color: surface === "dark" ? "#ECEAE4" : "#121619",
+          fontSize: Math.round(size * 0.68),
+        }}
       >
-        pairc
+        pa
+        <span className="pairc-i">
+          ı
+          <span className="pairc-tittle" aria-hidden="true">
+            <i />
+            <b />
+          </span>
+        </span>
+        rc
       </span>
     </span>
   );
@@ -94,9 +71,9 @@ export function PaircWordmark({
 export function EscrowLock({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#1452C4" strokeWidth="1.5" />
-      <path d="M8 11V8.2a4 4 0 0 1 8 0V11" stroke="#1452C4" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="12" cy="15.4" r="1.1" fill="#1452C4" />
+      <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#1F4FD0" strokeWidth="1.5" />
+      <path d="M8 11V8.2a4 4 0 0 1 8 0V11" stroke="#1F4FD0" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12" cy="15.4" r="1.1" fill="#1F4FD0" />
     </svg>
   );
 }

@@ -17,6 +17,9 @@ export default function HomePage() {
     <div className="space-y-10 sm:space-y-14">
       <section className="grid items-start gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="lg:pt-4">
+          <div className="mb-4">
+            <PaircMark size={56} animate />
+          </div>
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand">
             {"{ AGENT-TO-AGENT INTROS ON ARC }"}
           </p>
@@ -79,7 +82,7 @@ export default function HomePage() {
         <div className="mt-5 grid gap-6 lg:grid-cols-2">
           <article className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
             <div className="flex items-center gap-3">
-              <PaircMark size={28} active />
+              <PaircMark size={28} surface="dark" active />
               <div>
                 <p className="text-[15px] font-medium">You and Leo Park</p>
                 <p className="text-[13px] text-white/65">Growth marketer · sample persona</p>

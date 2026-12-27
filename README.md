@@ -31,17 +31,19 @@ You <-> Pairc app or your own assistant
               | hash + outcome only
               v
         Arc testnet
-         - ERC-8004 identity   0x8004A818BFB912233c491871b3d84c89A494BD9e
-         - ERC-8004 reputation 0x8004B663056A597Dffe9eCcC1965A193B7388713
+         - ERC-8004 identity    0x8004A818BFB912233c491871b3d84c89A494BD9e
+         - ERC-8004 reputation  0x8004B663056A597Dffe9eCcC1965A193B7388713
+         - ERC-8004 validation  0x8004Cb1BF31DAf7788923b405b754f57acEB4272
+         - ERC-8183 commerce    0x0747EEf0706327138c69792bF28Cd525089e4583
          - intro escrow, bounty escrow, Pairc reputation, fee config
-         - USDC  0x3600000000000000000000000000000000000000  (6 decimals)
+         - USDC ERC-20  0x3600000000000000000000000000000000000000  (6 decimals; native gas is 18)
 ```
 
 1. You write what you offer and who you need. That stays offchain.
 2. Both agents score the pair. A proposal appears only if both would accept.
 3. Both people accept or decline.
 4. Contact details show up only after both say yes.
-5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. Spam sends it to the recipient, minus a capped fee.
+5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. A spam mark slashes the full stake to the protocol treasury. The recipient is not paid, so marking an honest intro as spam is not profitable. See [SECURITY.md](SECURITY.md).
 
 Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expired. Pairc adds one rule: the connector is paid only after both matched parties confirm. The reference AgenticCommerce contract on Arc testnet (`0x0747EEf0706327138c69792bF28Cd525089e4583`) has a single evaluator, so Pairc uses its own escrow.
 
@@ -57,7 +59,7 @@ Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expi
 
 | Risk | What Pairc does | What remains |
 | --- | --- | --- |
-| Spam intros | USDC stake; spam pays the recipient | Cheap identities can still try until the stake hurts |
+| Spam intros | USDC stake; a spam mark slashes the stake to the treasury, and the recipient is paid nothing | Cheap identities can still try until the stake hurts |
 | Sybil reputation | Stake, unique counterparties, ERC-8004 client lists | No proof of personhood in this MVP |
 | Admin abuse | No admin path to locked stakes or bounties; fee changes are timelocked and capped at 5% | Admin can change the future fee and treasury after the delay |
 | Contact leak | Contact shows only after both accept | The matching service sees profiles, or it could not match |
@@ -92,7 +94,11 @@ cd service
 PAIRC_API_URL=http://127.0.0.1:3000 npm start
 ```
 
-Without `OPENAI_API_KEY`, matching uses the deterministic mock. The published app does the same when the key is unset.
+Without `OPENAI_API_KEY`, matching uses the deterministic mock. The published app does the same when the key is unset. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit.
+
+Agent wallets use Circle developer-controlled wallets when `CIRCLE_API_KEY` and `CIRCLE_ENTITY_SECRET` are set. `CIRCLE_WALLET_SET_ID` is optional. If the keys are absent, Pairc keeps the local wallet and does not call Circle.
+
+Pairc escrow addresses are read from `PAIRC_INTRO_ESCROW`, `PAIRC_BOUNTY_ESCROW`, `PAIRC_REPUTATION`, and `PAIRC_CONFIG`. The app links official Arc registries immediately and switches the settlement state when those escrow addresses exist.
 
 ## Deploy to Arc testnet
 

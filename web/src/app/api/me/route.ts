@@ -1,3 +1,5 @@
+import { circleConfigured } from "@/lib/circleWallets";
+import { escrowsDeployed } from "@/lib/deployments";
 import { getMatchProvider } from "@/lib/match";
 import { getProfileByOwner } from "@/lib/store";
 import { json, requireViewer } from "@/lib/http";
@@ -12,6 +14,7 @@ export async function GET(request: Request) {
     viewer: { name: viewer.name, simulated: viewer.simulated },
     profile,
     matcher: getMatchProvider().name,
-    contractsDeployed: Boolean(process.env.PAIRC_INTRO_ESCROW?.trim()),
+    contractsDeployed: escrowsDeployed(),
+    circleWallets: circleConfigured() ? "circle" : "fallback",
   });
 }

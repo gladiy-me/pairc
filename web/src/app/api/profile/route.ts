@@ -11,16 +11,20 @@ export async function POST(request: Request) {
   const offer = str(body.offer, 800);
   const seek = str(body.seek, 800);
   if (!displayName || !offer || !seek) return bad("Name, what you offer, and who you need are required.");
-  const profile = await upsertProfile(viewer.key, {
-    displayName,
-    role: str(body.role, 40) || "Arc builder",
-    offer,
-    seek,
-    contact: str(body.contact, 120),
-    wallet: str(body.wallet, 80),
-    agentId: str(body.agentId, 40),
-    locale: "en",
-  });
-  const proposals = await runMatching(viewer.key);
-  return json({ profile, proposalsCreated: proposals.length });
+  try {
+    const profile = await upsertProfile(viewer.key, {
+      displayName,
+      role: str(body.role, 40) || "Arc builder",
+      offer,
+      seek,
+      contact: str(body.contact, 120),
+      wallet: str(body.wallet, 80),
+      agentId: str(body.agentId, 78),
+      locale: "en",
+    });
+    const proposals = await runMatching(viewer.key);
+    return json({ profile, proposalsCreated: proposals.length });
+  } catch (error) {
+    return bad(error instanceof Error ? error.message : "failed");
+  }
 }

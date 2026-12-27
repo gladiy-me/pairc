@@ -1,6 +1,6 @@
 # Deployments
 
-Arc testnet contracts are not deployed yet. The Circle faucet requires a human captcha.
+Pairc escrow addresses are published here after a deploy. Until `5042002.json` exists, the app keeps the official Arc registry links and waits for those addresses in config. The Circle faucet requires a human captcha.
 
 Deployer address to fund:
 

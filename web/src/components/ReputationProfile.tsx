@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ReputationNode } from "@/components/PaircMark";
-import { acceptanceRate, shortAddress } from "@/lib/format";
+import { ExplorerAddress } from "@/components/ExplorerLink";
+import { formatAgentId } from "@/lib/agentId";
+import { acceptanceRate } from "@/lib/format";
 
 export type ReputationRow = {
   accepted: number;
@@ -42,12 +44,12 @@ export function ReputationProfile({ row }: { row: ReputationRow }) {
         </div>
         <div className="flex items-center gap-2 rounded-full bg-match-emerald-tint px-3 py-1 text-[12px] text-match-emerald">
           <ReputationNode size={14} />
-          <span className="font-mono tabular">{row.profile.demo ? "Sample agent" : row.profile.agentId ? `Agent ${row.profile.agentId}` : "Agent unregistered"}</span>
+          <span className="font-mono tabular">{row.profile.agentId ? formatAgentId(row.profile.agentId) : "Agent unregistered"}</span>
         </div>
       </div>
       <p className="mt-4 text-[15px] leading-[1.55] text-ink-secondary">{row.profile.offer}</p>
       {row.profile.wallet ? (
-        <p className="mt-2 font-mono text-[12px] tabular text-ink-muted">{shortAddress(row.profile.wallet)}</p>
+        <p className="mt-2 text-[12px]"><ExplorerAddress address={row.profile.wallet} /></p>
       ) : null}
       <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border-subtle py-4 sm:grid-cols-4">
         <Stat label="Acceptance" value={`${rate.toFixed(1)}%`} accent />

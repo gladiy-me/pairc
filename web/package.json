@@ -7,9 +7,10 @@
     "build": "next build --turbopack && node scripts/migrate.mjs",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/match.test.ts"
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
+    "@circle-fin/developer-controlled-wallets": "^10.8.3",
     "@electric-sql/pglite": "^0.6.4",
     "@tanstack/react-query": "^5.108.11",
     "framer-motion": "^15.0.3",

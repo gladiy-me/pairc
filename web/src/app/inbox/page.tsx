@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { PaircMark } from "@/components/PaircMark";
+import { SettlementNote } from "@/components/SettlementNote";
 import { shortHash } from "@/lib/format";
 
 type Item = {
@@ -151,8 +152,12 @@ export default function InboxPage() {
                 </span>
                 <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{item.other.role}</span>
                 <span className="mt-1 block text-[13px] leading-[1.4] text-ink-secondary">{item.myRationale}</span>
+                <span className="mt-2 block text-[12px] font-medium text-brand md:hidden">Open intro</span>
               </span>
-              <span className="font-mono text-[11px] tabular text-arc-blue">$10 USDC</span>
+              <span className="flex flex-col items-end gap-2">
+                <span className="font-mono text-[11px] tabular text-arc-blue">$10 USDC</span>
+                <span className="text-[16px] leading-none text-ink-muted md:hidden" aria-hidden="true">›</span>
+              </span>
             </button>
           ))}
         </div>
@@ -203,11 +208,8 @@ function IntroDetail({
 
       <section className="mt-6">
         <h3 className="text-[14px] font-medium">Why both agents said yes</h3>
-        <ul className="mt-2 space-y-2 text-[15px] leading-[1.55] text-ink-secondary">
-          <li>{item.myRationale}</li>
-          <li>{item.other.displayName} is offering: {item.other.offer}</li>
-          <li>Contacts stay private until both people accept.</li>
-        </ul>
+        <p className="mt-2 text-[15px] leading-[1.55] text-ink-secondary">{item.myRationale}</p>
+        <p className="mt-2 text-[13px] leading-[1.45] text-ink-muted">Contact details stay hidden until you both accept.</p>
       </section>
 
       <details className="mt-5 rounded-md border border-border-subtle bg-surface-subtle px-4 py-3">
@@ -222,12 +224,14 @@ function IntroDetail({
           <div>
             <p className="font-mono text-[16px] font-medium tabular text-arc-blue">$10.00 USDC refundable stake</p>
             <p className="mt-1 max-w-md text-[13px] leading-[1.45] text-ink-secondary">
-              The protocol rule: the stake returns if you accept, decline, or let it time out. Mark it spam and the recipient receives the stake, minus a capped fee.
+              The stake returns if you accept, decline, or let the intro time out. Anyone can trigger that timeout refund, and it goes back to the person who posted the stake. A spam mark slashes the stake to the protocol treasury. The recipient is not paid.
             </p>
           </div>
-          <p className="font-mono text-[12px] tabular text-ink-muted">Escrow {shortHash(item.commitment)}</p>
+          <p className="font-mono text-[12px] tabular text-ink-muted">
+            Commitment {shortHash(item.commitment)}
+          </p>
         </div>
-        <p className="mt-2 text-[12px] text-ink-muted">Preview only. Arc testnet contracts are not deployed yet, so no USDC moves in this demo.</p>
+        <SettlementNote kind="intro" />
       </section>
 
       {item.myStatus === "pending" ? (

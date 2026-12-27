@@ -48,7 +48,55 @@ type ChatResponse = {
   choices?: { message?: { content?: string } }[];
 };
 
-/// OpenAI-compatible scorer. Falls back to the mock if the key is missing or the call fails.
+const MATCH_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["score", "wouldAccept", "rationale"],
+  properties: {
+    score: { type: "integer", minimum: 0, maximum: 100 },
+    wouldAccept: { type: "boolean" },
+    rationale: { type: "string", minLength: 12, maxLength: 400 },
+  },
+} as const;
+
+/** Accept only a structured match object. Anything else is rejected. */
+export function parseMatchScore(raw: unknown): MatchScore | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.score !== "number" || !Number.isInteger(value.score)) return null;
+  if (value.score < 0 || value.score > 100) return null;
+  if (typeof value.wouldAccept !== "boolean") return null;
+  if (typeof value.rationale !== "string") return null;
+  const rationale = value.rationale.trim();
+  if (rationale.length < 12 || rationale.length > 400) return null;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(rationale)) return null;
+  return {
+    score: value.score,
+    wouldAccept: value.wouldAccept && value.score >= 50,
+    rationale,
+  };
+}
+
+export class RateLimiter {
+  private hits: number[] = [];
+
+  constructor(
+    private readonly limit: number,
+    private readonly windowMs: number,
+  ) {}
+
+  allow(now = Date.now()): boolean {
+    this.hits = this.hits.filter((stamp) => now - stamp < this.windowMs);
+    if (this.hits.length >= this.limit) return false;
+    this.hits.push(now);
+    return true;
+  }
+}
+
+const llmLimiter = new RateLimiter(20, 60_000);
+
+/// OpenAI-compatible scorer. Falls back to the mock if the key is missing, the
+/// rate limit is hit, or the model output fails schema validation.
 export class LlmMatchProvider implements MatchProvider {
   readonly name = "llm";
   private readonly fallback = new MockMatchProvider();
@@ -57,10 +105,13 @@ export class LlmMatchProvider implements MatchProvider {
     private readonly apiKey: string,
     private readonly baseUrl = process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1",
     private readonly model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
+    private readonly limiter: RateLimiter = llmLimiter,
+    private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
   async score(self: Profile, other: Profile): Promise<MatchScore> {
     if (!this.apiKey) return this.fallback.score(self, other);
+    if (!this.limiter.allow()) return this.fallback.score(self, other);
     const prompt = [
       `You are ${self.displayName}'s agent on Pairc. Decide if your human would accept an intro.`,
       `Your human offers: ${self.offer}`,
@@ -68,12 +119,12 @@ export class LlmMatchProvider implements MatchProvider {
       `The other person is ${other.displayName} (${other.role}).`,
       `They offer: ${other.offer}`,
       `They seek: ${other.seek}`,
-      `Reply with JSON only: {"score":0-100,"wouldAccept":boolean,"rationale":"one sentence in English"}.`,
-      "Do not include emails, phone numbers, or other contact data.",
+      "Return one JSON object with score, wouldAccept, and rationale.",
+      "rationale must be one specific English sentence about this pair. Do not include emails, phone numbers, or other contact data.",
     ].join("\n");
 
     try {
-      const res = await fetch(`${this.baseUrl}/chat/completions`, {
+      const res = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
         method: "POST",
         headers: {
           authorization: `Bearer ${this.apiKey}`,
@@ -82,19 +133,19 @@ export class LlmMatchProvider implements MatchProvider {
         body: JSON.stringify({
           model: this.model,
           temperature: 0,
+          response_format: {
+            type: "json_schema",
+            json_schema: { name: "pairc_match", strict: true, schema: MATCH_SCHEMA },
+          },
           messages: [{ role: "user", content: prompt }],
         }),
       });
       if (!res.ok) return this.fallback.score(self, other);
       const data = (await res.json()) as ChatResponse;
       const content = data.choices?.[0]?.message?.content ?? "";
-      const parsed = JSON.parse(content.replace(/^```json\s*|\s*```$/g, "")) as Partial<MatchScore>;
-      const score = Math.max(0, Math.min(100, Number(parsed.score) || 0));
-      return {
-        score,
-        wouldAccept: Boolean(parsed.wouldAccept) && score >= 50,
-        rationale: String(parsed.rationale || "").slice(0, 400),
-      };
+      const parsed = parseMatchScore(JSON.parse(content));
+      if (!parsed) return this.fallback.score(self, other);
+      return parsed;
     } catch {
       return this.fallback.score(self, other);
     }

@@ -1,3 +1,8 @@
+import { USDC_DECIMALS } from "./chain";
+
+export { USDC_DECIMALS };
+
+/** Format a human USDC amount. ERC-20 inputs must already be scaled with 6 decimals. */
 export function formatUsdc(amount: string | number): string {
   const value = typeof amount === "number" ? amount : Number(amount);
   if (!Number.isFinite(value)) return `${amount} USDC`;

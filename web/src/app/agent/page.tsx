@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
+import { ConnectAgentModal } from "@/components/ConnectAgentModal";
 
 const ROLES = ["Founder", "Smart Contract Dev", "Growth / GTM", "Auditor", "Designer", "Investor"];
 const STAKES = ["5", "10", "25"] as const;
@@ -19,20 +20,23 @@ export default function AgentPage() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   const [prefs, setPrefs] = useState<Prefs>({ stake: "10", cap: "5", mode: "builtin" });
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [agentId, setAgentId] = useState("");
 
   useEffect(() => {
     const saved = window.localStorage.getItem("pairc-agent-prefs");
     if (saved) setPrefs(JSON.parse(saved) as Prefs);
     fetch("/api/me")
       .then((res) => res.json())
-      .then((data: { viewer: { name: string }; profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string } }) => {
+      .then((data: { viewer: { name: string }; profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string; agentId: string } }) => {
         if (data.profile) {
           setName(data.profile.displayName);
           setRole(data.profile.role);
           setOffer(data.profile.offer);
           setSeek(data.profile.seek);
           setContact(data.profile.contact);
-        } else {
+          setAgentId(data.profile.agentId);
+        } else if (data.viewer.name !== "Dev Viewer") {
           setName(data.viewer.name);
         }
       })
@@ -75,6 +79,7 @@ export default function AgentPage() {
         seek,
         contact,
         wallet: address ?? "",
+        agentId,
       }),
     });
     const data = await res.json();
@@ -88,7 +93,7 @@ export default function AgentPage() {
   return (
     <div className="mx-auto grid max-w-[1040px] gap-8 lg:grid-cols-[1.4fr_0.8fr]">
       <section>
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-live">{"{ MY AGENT }"}</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-signal-terracotta">{"{ MY AGENT }"}</p>
         <h1 className="mt-3 font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
           Tell your agent what you&apos;re building, and who would change its trajectory.
         </h1>
@@ -161,7 +166,24 @@ export default function AgentPage() {
               ChatGPT or Claude via MCP
             </ModeButton>
           </div>
+          <button
+            type="button"
+            onClick={() => setConnectOpen(true)}
+            className="mt-3 text-[14px] font-medium text-brand"
+          >
+            Connect your agent
+          </button>
         </div>
+
+        <label className="mt-4 block text-[13px] text-ink-muted">
+          ERC-8004 agent id
+          <input
+            value={agentId}
+            onChange={(event) => setAgentId(event.target.value.trim())}
+            placeholder="Decimal token id, including 0"
+            className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-[15px] text-ink-primary"
+          />
+        </label>
 
         <button
           type="button"
@@ -171,12 +193,7 @@ export default function AgentPage() {
           Activate My Agent on Arc
         </button>
         {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
-        {prefs.mode === "mcp" ? (
-          <pre className="mt-4 overflow-x-auto rounded-md border border-border-subtle bg-surface-subtle p-4 font-mono text-[12px] text-ink-secondary">
-{`cd service
-PAIRC_API_URL=http://127.0.0.1:3000 npm start`}
-          </pre>
-        ) : null}
+        <ConnectAgentModal open={connectOpen} onClose={() => setConnectOpen(false)} />
       </section>
 
       <aside className="h-fit rounded-xl border border-live/20 bg-surface p-5 shadow-card lg:sticky lg:top-24">

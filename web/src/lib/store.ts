@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { negotiate } from "./match";
-import { DEMO_BOUNTY_BRIEF, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
+import { isErc8004AgentId } from "./agentId";
+import { createAgentWallet } from "./circleWallets";
+import { DEMO_BOUNTIES, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
 
 type ProfileRow = {
@@ -89,6 +91,8 @@ async function seedOnce(): Promise<void> {
          offer = excluded.offer,
          seek = excluded.seek,
          contact = excluded.contact,
+         wallet = excluded.wallet,
+         agent_id = excluded.agent_id,
          locale = 'en',
          updated_at = now()`,
       [p.id, p.ownerKey, p.displayName, p.role, p.offer, p.seek, p.contact, p.wallet, p.agentId, "en"],
@@ -103,19 +107,24 @@ async function seedOnce(): Promise<void> {
     );
   }
 
-  await sql(
-    `insert into bounties (id, owner_key, poster_profile, brief, need_commitment, amount_usdc, status, demo)
-     values ($1,$2,$3,$4,$5,$6,'open',true)
-     on conflict (id) do update set brief = excluded.brief`,
-    [
-      "demo:bounty-audit",
-      "demo:noah",
-      "demo:noah",
-      DEMO_BOUNTY_BRIEF,
-      commitmentFor(["bounty", "noah", "auditor"]),
-      "250",
-    ],
-  );
+  for (const bounty of DEMO_BOUNTIES) {
+    await sql(
+      `insert into bounties (id, owner_key, poster_profile, brief, need_commitment, amount_usdc, status, demo)
+       values ($1,$2,$3,$4,$5,$6,'open',true)
+       on conflict (id) do update set
+         brief = excluded.brief,
+         amount_usdc = excluded.amount_usdc,
+         need_commitment = excluded.need_commitment`,
+      [
+        bounty.id,
+        bounty.ownerKey,
+        bounty.posterProfile,
+        bounty.brief,
+        commitmentFor([...bounty.commitmentParts]),
+        bounty.amountUsdc,
+      ],
+    );
+  }
 
   // Refresh stored intro copy and scores so the preview matches the current matcher.
   const proposals = await sql<ProposalRow>("select * from proposals");
@@ -170,7 +179,22 @@ export async function upsertProfile(
   },
 ): Promise<Profile> {
   await ensureSeed();
+  if (input.agentId && !isErc8004AgentId(input.agentId)) {
+    throw new Error("Agent id must be an ERC-8004 decimal token id.");
+  }
   const id = `user:${ownerKey}`;
+  const existing = await getProfileByOwner(ownerKey);
+  let wallet = input.wallet;
+  let circleWalletId = "";
+  if (!wallet) {
+    const created = await createAgentWallet(ownerKey, input.displayName, existing?.wallet ?? "");
+    if (created.mode === "circle") {
+      wallet = created.address;
+      circleWalletId = created.walletId;
+    } else {
+      wallet = created.address;
+    }
+  }
   await sql(
     `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo, updated_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now())
@@ -192,11 +216,14 @@ export async function upsertProfile(
       input.offer.slice(0, 800),
       input.seek.slice(0, 800),
       input.contact.slice(0, 120),
-      input.wallet.slice(0, 80),
-      input.agentId.slice(0, 40),
+      wallet.slice(0, 80),
+      input.agentId.slice(0, 78),
       input.locale,
     ],
   );
+  if (circleWalletId) {
+    await sql("update profiles set circle_wallet_id = $2 where id = $1", [id, circleWalletId.slice(0, 80)]);
+  }
   await sql(
     `insert into reputation (profile_id) values ($1) on conflict (profile_id) do nothing`,
     [id],
@@ -373,6 +400,18 @@ export async function postBounty(ownerKey: string, brief: string, amountUsdc: st
   return created;
 }
 
+export async function referBounty(ownerKey: string, bountyId: string, note: string): Promise<void> {
+  await ensureSeed();
+  const bounty = (await listBounties()).find((item) => item.id === bountyId);
+  if (!bounty) throw new Error("missing bounty");
+  const clean = note.trim().slice(0, 400);
+  if (clean.length < 8) throw new Error("Describe the match in a sentence.");
+  await sql(
+    `insert into bounty_referrals (id, bounty_id, owner_key, note) values ($1,$2,$3,$4)`,
+    [randomUUID(), bountyId, ownerKey, clean],
+  );
+}
+
 export async function listReputation(): Promise<Array<Reputation & { profile: Profile }>> {
   await ensureSeed();
   const profiles = await listProfiles();
@@ -385,16 +424,23 @@ export async function listReputation(): Promise<Array<Reputation & { profile: Pr
     unique_counterparties: number;
   }>("select * from reputation");
   const byId = new Map(rows.map((r) => [r.profile_id, r]));
-  return profiles.map((profile) => {
-    const r = byId.get(profile.id);
-    return {
-      profile,
-      profileId: profile.id,
-      accepted: Number(r?.accepted ?? 0),
-      declined: Number(r?.declined ?? 0),
-      spam: Number(r?.spam ?? 0),
-      expired: Number(r?.expired ?? 0),
-      uniqueCounterparties: Number(r?.unique_counterparties ?? 0),
-    };
-  });
+  return profiles
+    .filter((profile) => {
+      if (profile.demo) return true;
+      const r = byId.get(profile.id);
+      const outcomes = Number(r?.accepted ?? 0) + Number(r?.declined ?? 0) + Number(r?.spam ?? 0) + Number(r?.expired ?? 0);
+      return Boolean(profile.agentId) || outcomes > 0;
+    })
+    .map((profile) => {
+      const r = byId.get(profile.id);
+      return {
+        profile,
+        profileId: profile.id,
+        accepted: Number(r?.accepted ?? 0),
+        declined: Number(r?.declined ?? 0),
+        spam: Number(r?.spam ?? 0),
+        expired: Number(r?.expired ?? 0),
+        uniqueCounterparties: Number(r?.unique_counterparties ?? 0),
+      };
+    });
 }

@@ -16,8 +16,10 @@ import {PaircConfig} from "./PaircConfig.sol";
 ///      Outcomes:
 ///      - recipient accepts  -> full stake refunded to the requester
 ///      - recipient declines -> full stake refunded (a no is not spam)
-///      - recipient marks spam -> stake paid to the recipient, minus a capped protocol fee
-///      - timeout after expiry -> full stake refunded to the requester
+///      - recipient marks spam -> the full stake is slashed to the protocol treasury.
+///        The recipient receives nothing. Paying the marker would reward a false
+///        spam mark on an honest intro, so the slash is a penalty, not a bounty.
+///      - timeout after expiry -> anyone may refund the full stake to the requester
 ///
 ///      The admin cannot redirect, freeze, or withdraw a pending stake.
 contract IntroEscrow is ReentrancyGuard {
@@ -72,7 +74,7 @@ contract IntroEscrow is ReentrancyGuard {
     );
     event IntroAccepted(uint256 indexed introId);
     event IntroDeclined(uint256 indexed introId);
-    event IntroMarkedSpam(uint256 indexed introId, uint256 recipientAmount, uint256 feeAmount);
+    event IntroMarkedSpam(uint256 indexed introId, uint256 slashedAmount);
     event IntroExpired(uint256 indexed introId);
     event FeesClaimed(address indexed treasury, uint256 amount);
 
@@ -142,24 +144,23 @@ contract IntroEscrow is ReentrancyGuard {
         emit IntroDeclined(introId);
     }
 
-    /// @notice Recipient marks the intro as spam. Stake goes to the recipient minus the snapshotted fee.
+    /// @notice Recipient marks the intro as spam. The full stake is held for the treasury.
+    /// @dev The recipient is not paid. A payout would make it profitable to mark an
+    ///      honest intro as spam. The snapshotted fee is unused here: the slash is
+    ///      the whole stake, and `claimFees` is the only path that moves it, to the
+    ///      treasury recorded in config. Decline and timeout still refund in full.
     function markSpam(uint256 introId) external nonReentrant {
         Intro storage intro = _pending(introId);
         if (msg.sender != intro.recipient) revert NotRecipient();
-        if (block.timestamp >= intro.expiresAt) revert IntroExpiredError();
 
         uint256 stake = intro.stake;
-        uint256 fee = (stake * intro.feeBps) / config.BPS_DENOMINATOR();
-        uint256 payout = stake - fee;
-
         intro.status = Status.Spam;
         lockedStakes -= stake;
-        accruedFees += fee;
+        accruedFees += stake;
 
         reputation.record(intro.requesterAgentId, intro.recipient, IntroOutcome.Spam, intro.commitment);
-        usdc.safeTransfer(intro.recipient, payout);
 
-        emit IntroMarkedSpam(introId, payout, fee);
+        emit IntroMarkedSpam(introId, stake);
     }
 
     /// @notice Anyone may release a timed-out stake back to the requester.

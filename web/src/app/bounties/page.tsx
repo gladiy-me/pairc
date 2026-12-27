@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SettlementNote } from "@/components/SettlementNote";
 import { formatUsdc, shortHash } from "@/lib/format";
 
 type Bounty = {
@@ -13,13 +14,14 @@ type Bounty = {
   posterProfile: string;
 };
 
-const FILTERS = ["All", "Engineering", "Growth", "Security / Audit", "Design", "Fundraising"] as const;
+const FILTERS = ["All", "Engineering", "Growth", "Security / Audit", "Design", "Fundraising", "Community"] as const;
 
 function matchesFilter(brief: string, filter: (typeof FILTERS)[number]): boolean {
   const text = brief.toLowerCase();
   if (filter === "All") return true;
   if (filter === "Engineering") return /engineer|indexer|developer|foundry|solidity/.test(text);
-  if (filter === "Growth") return /growth|launch|market/.test(text);
+  if (filter === "Community") return /community/.test(text);
+  if (filter === "Growth") return /growth|marketer|launch/.test(text) && !/community/.test(text);
   if (filter === "Security / Audit") return /audit|security|auditor/.test(text);
   if (filter === "Design") return /design/.test(text);
   return /invest|fundrais|seed/.test(text);
@@ -33,6 +35,9 @@ export default function BountiesPage() {
   const [brief, setBrief] = useState("");
   const [amount, setAmount] = useState("250");
   const [error, setError] = useState("");
+  const [referId, setReferId] = useState<string | null>(null);
+  const [referNote, setReferNote] = useState("");
+  const [referStatus, setReferStatus] = useState("");
 
   async function load() {
     const res = await fetch("/api/bounties");
@@ -51,6 +56,22 @@ export default function BountiesPage() {
       sort === "amount" ? Number(b.amountUsdc) - Number(a.amountUsdc) : 0,
     );
   }, [items, filter, sort]);
+
+  async function refer() {
+    if (!referId) return;
+    const res = await fetch("/api/bounties/refer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ bountyId: referId, note: referNote }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setReferStatus(data.error || "Could not record the referral.");
+      return;
+    }
+    setReferStatus("Referral recorded. The poster reviews it before any intro.");
+    setReferNote("");
+  }
 
   async function post() {
     const res = await fetch("/api/bounties", {
@@ -124,11 +145,45 @@ export default function BountiesPage() {
               <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[12px] text-ink-muted">{shortHash(item.needCommitment)}</span>
             </div>
             <p className="mt-4 text-[13px] text-ink-muted">
-              Paid only after both matched people confirm. Preview records the brief; USDC locks once contracts are deployed.
+              Paid only after both matched people confirm.
             </p>
+            <SettlementNote kind="bounty" />
+            <button
+              type="button"
+              onClick={() => {
+                setReferId(item.id);
+                setReferNote("");
+                setReferStatus("");
+              }}
+              className="mt-4 inline-flex min-h-11 items-center rounded-full border border-brand/30 bg-brand-tint px-4 text-[14px] font-medium text-brand"
+            >
+              Refer a match
+            </button>
           </article>
         ))}
       </div>
+
+      {referId ? (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink-primary/30 p-4 sm:items-center">
+          <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
+            <h2 className="font-serif text-[28px] tracking-[-0.015em]">Refer a match</h2>
+            <p className="mt-2 text-[14px] text-ink-secondary">Name who you would introduce and why they fit this bounty. Contact details stay off this note.</p>
+            <label className="mt-4 block text-[13px] text-ink-muted">
+              The match
+              <textarea value={referNote} onChange={(e) => setReferNote(e.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary" />
+            </label>
+            {referStatus ? <p className="mt-3 text-[13px] text-ink-secondary">{referStatus}</p> : null}
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={refer} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white">
+                Send referral
+              </button>
+              <button type="button" onClick={() => setReferId(null)} className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {open ? (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink-primary/30 p-4 sm:items-center">

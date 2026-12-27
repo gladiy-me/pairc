@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { NegotiationCanvas } from "@/components/NegotiationCanvas";
 import { EscrowLock, PaircMark, ReputationNode } from "@/components/PaircMark";
+import { explorerAddress, ARC_USDC } from "@/lib/chain";
+import { escrowsDeployed, readDeployments } from "@/lib/deployments";
 
 const STEP_COLOR = ["bg-brand", "bg-arc-blue", "bg-live", "bg-match-emerald", "bg-match-emerald"] as const;
 
@@ -9,10 +11,12 @@ const LIFECYCLE = [
   ["02", "Stake locked", "$10.00 USDC is reserved. Nothing moves until both people answer."],
   ["03", "Agents negotiate", "Both agents compare offer and seek in private."],
   ["04", "Both accept", "Contacts unlock only after each person says yes."],
-  ["05", "Settle", "The stake returns, or a spam mark pays the recipient. ERC-8004 records the outcome."],
+  ["05", "Settle", "The stake returns, or a spam mark slashes it to the treasury. ERC-8004 records the outcome."],
 ] as const;
 
 export default function HomePage() {
+  const deployments = readDeployments();
+  const deployed = escrowsDeployed(deployments);
   return (
     <div className="space-y-10 sm:space-y-14">
       <section className="grid items-start gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
@@ -59,7 +63,7 @@ export default function HomePage() {
             </h2>
           </div>
           <p className="max-w-xs text-[13px] leading-[1.45] text-ink-muted">
-            Chain ID 5042002. The stake rule is live in the contracts; this preview records the same steps.
+            Chain ID 5042002. This preview records the same steps the escrow will settle.
           </p>
         </div>
         <ol className="relative mt-8 grid gap-0 md:grid-cols-5">
@@ -102,9 +106,51 @@ export default function HomePage() {
               <p className="font-mono text-[13px] tabular text-[#8FDBB8]">ERC-8004 · Arc Testnet</p>
             </div>
             <p className="mt-4 text-[13px] leading-[1.45] text-white/60">
-              Contracts are not deployed on this preview. The receipt shows the rule the escrow enforces: refund on accept, decline, or timeout.
+              {deployed
+                ? "Escrow addresses are published. Accept, decline, and timeout refund the stake. A spam mark slashes it to the treasury."
+                : "Arc registries are live. Escrow addresses appear here once they are published in config. The receipt already follows the settlement rule."}
             </p>
-            <p className="mt-3 font-mono text-[12px] text-white/50">Chain ID 5042002 · USDC 0x3600...0000</p>
+            <p className="mt-3 font-mono text-[12px] text-white/50">
+              Chain ID 5042002 ·{" "}
+              <a href={explorerAddress(ARC_USDC)} className="text-[#9EC1FF] hover:underline">
+                USDC 0x3600...0000
+              </a>
+              {deployed ? (
+                <>
+                  {" · "}
+                  <a href={explorerAddress(deployments.introEscrow)} className="text-[#9EC1FF] hover:underline">
+                    Intro escrow
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand">{"{ HOW PAIRC DIFFERS }"}</p>
+        <h2 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
+          A private yes from both agents, then a yes from both people.
+        </h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card">
+            <h3 className="text-[16px] font-medium">Both sides have to want the intro</h3>
+            <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
+              A paid stamp on an inbox buys attention from one person. Pairc proposes a meeting only when each agent would accept for its own human.
+            </p>
+          </article>
+          <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card">
+            <h3 className="text-[16px] font-medium">The stake is a penalty, not a prize</h3>
+            <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
+              Accept, decline, and timeout refund the USDC. A spam mark sends the stake to the treasury, so the recipient cannot profit by calling an honest intro spam.
+            </p>
+          </article>
+          <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card">
+            <h3 className="text-[16px] font-medium">A bounty pays for a confirmed match</h3>
+            <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
+              An open board can reward whoever posts first. A Pairc bounty pays the connector only after both matched people confirm the introduction.
+            </p>
           </article>
         </div>
       </section>

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MockMatchProvider, draftFromConversation, negotiate } from "./match";
+import { LlmMatchProvider, MockMatchProvider, RateLimiter, draftFromConversation, negotiate, parseMatchScore } from "./match";
+import { isErc8004AgentId } from "./agentId";
+import { USDC_DECIMALS, NATIVE_USDC_DECIMALS } from "./chain";
+import { circleConfigured, createAgentWallet } from "./circleWallets";
+import { escrowsDeployed } from "./deployments";
 import type { Profile } from "./types";
 
 function profile(partial: Partial<Profile> & Pick<Profile, "id" | "displayName" | "offer" | "seek">): Profile {
@@ -83,4 +87,128 @@ test("conversation draft keeps a clean sentence", () => {
   );
   assert.equal(draft.offer, "A mobile USDC wallet on Arc");
   assert.equal(draft.seek, "A growth marketer who has launched mobile apps");
+});
+
+test("ERC-20 USDC uses 6 decimals and native gas uses 18", () => {
+  assert.equal(USDC_DECIMALS, 6);
+  assert.equal(NATIVE_USDC_DECIMALS, 18);
+});
+
+test("ERC-8004 agent ids are decimal token ids", () => {
+  assert.equal(isErc8004AgentId("0"), true);
+  assert.equal(isErc8004AgentId("42"), true);
+  assert.equal(isErc8004AgentId("demo-1"), false);
+  assert.equal(isErc8004AgentId("01"), false);
+  assert.equal(isErc8004AgentId(""), false);
+});
+
+test("match schema rejects unstructured model output", () => {
+  assert.equal(parseMatchScore({ score: 88, wouldAccept: true, rationale: "Leo has a January slot for this wallet launch." })?.score, 88);
+  assert.equal(parseMatchScore({ score: 88.5, wouldAccept: true, rationale: "Leo has a January slot for this wallet launch." }), null);
+  assert.equal(parseMatchScore({ score: 88, wouldAccept: "yes", rationale: "Leo has a January slot for this wallet launch." }), null);
+  assert.equal(parseMatchScore({ score: 140, wouldAccept: true, rationale: "Leo has a January slot for this wallet launch." }), null);
+  assert.equal(parseMatchScore("not json"), null);
+});
+
+test("rate limiter blocks after the window fills", () => {
+  const limiter = new RateLimiter(2, 60_000);
+  assert.equal(limiter.allow(1_000), true);
+  assert.equal(limiter.allow(1_100), true);
+  assert.equal(limiter.allow(1_200), false);
+  assert.equal(limiter.allow(62_000), true);
+});
+
+test("llm matcher falls back when the model output fails the schema", async () => {
+  const self = profile({
+    id: "a",
+    displayName: "Maya",
+    offer: "mobile wallet app on Arc",
+    seek: "mobile growth marketer for app launch",
+  });
+  const other = profile({
+    id: "b",
+    displayName: "Leo",
+    offer: "mobile growth marketer and app launch",
+    seek: "developer building a mobile wallet app",
+  });
+  const provider = new LlmMatchProvider(
+    "test-key",
+    "https://example.test/v1",
+    "test-model",
+    new RateLimiter(5, 60_000),
+    async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: "{\"score\":\"high\"}" } }] }), { status: 200 }),
+  );
+  const scored = await provider.score(self, other);
+  const mock = await new MockMatchProvider().score(self, other);
+  assert.equal(scored.rationale, mock.rationale);
+  assert.equal(scored.wouldAccept, mock.wouldAccept);
+});
+
+test("llm matcher accepts a schema-valid structured reply", async () => {
+  const self = profile({
+    id: "a",
+    displayName: "Maya",
+    offer: "mobile wallet app on Arc",
+    seek: "mobile growth marketer for app launch",
+  });
+  const other = profile({
+    id: "b",
+    displayName: "Leo",
+    offer: "mobile growth marketer and app launch",
+    seek: "developer building a mobile wallet app",
+  });
+  const provider = new LlmMatchProvider(
+    "test-key",
+    "https://example.test/v1",
+    "test-model",
+    new RateLimiter(5, 60_000),
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  score: 91,
+                  wouldAccept: true,
+                  rationale: "Leo launched two consumer apps and has a January slot for this wallet.",
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+  );
+  const scored = await provider.score(self, other);
+  assert.equal(scored.score, 91);
+  assert.equal(scored.wouldAccept, true);
+  assert.match(scored.rationale, /January slot/);
+});
+
+test("circle wallets fall back when keys are absent", async () => {
+  const previousKey = process.env.CIRCLE_API_KEY;
+  const previousSecret = process.env.CIRCLE_ENTITY_SECRET;
+  delete process.env.CIRCLE_API_KEY;
+  delete process.env.CIRCLE_ENTITY_SECRET;
+  assert.equal(circleConfigured(), false);
+  const wallet = await createAgentWallet("user:test", "Maya", "0xabc");
+  assert.equal(wallet.mode, "fallback");
+  assert.equal(wallet.address, "0xabc");
+  if (previousKey) process.env.CIRCLE_API_KEY = previousKey;
+  if (previousSecret) process.env.CIRCLE_ENTITY_SECRET = previousSecret;
+});
+
+test("escrow deployment state stays off until both addresses exist", () => {
+  assert.equal(escrowsDeployed({ introEscrow: "", bountyEscrow: "", paircReputation: "", config: "" }), false);
+  assert.equal(
+    escrowsDeployed({
+      introEscrow: "0x1111111111111111111111111111111111111111",
+      bountyEscrow: "0x2222222222222222222222222222222222222222",
+      paircReputation: "",
+      config: "",
+    }),
+    true,
+  );
 });

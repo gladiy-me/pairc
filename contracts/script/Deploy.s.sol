@@ -22,8 +22,12 @@ import {PaircReputationRegistry} from "../src/PaircReputationRegistry.sol";
 contract Deploy is Script {
     uint256 internal constant ARC_TESTNET = 5_042_002;
     address internal constant ARC_USDC = 0x3600000000000000000000000000000000000000;
+    // ERC-20 USDC uses 6 decimals. Native gas USDC uses 18. Escrow amounts are 6-decimal units.
+    uint8 internal constant ARC_USDC_DECIMALS = 6;
     address internal constant ARC_IDENTITY = 0x8004A818BFB912233c491871b3d84c89A494BD9e;
     address internal constant ARC_REPUTATION = 0x8004B663056A597Dffe9eCcC1965A193B7388713;
+    address internal constant ARC_VALIDATION = 0x8004Cb1BF31DAf7788923b405b754f57acEB4272;
+    address internal constant ARC_AGENTIC_COMMERCE = 0x0747EEf0706327138c69792bF28Cd525089e4583;
 
     function run() external {
         uint256 pk = vm.envUint("PRIVATE_KEY");
@@ -72,15 +76,23 @@ contract Deploy is Script {
         console2.log("IdentityRegistry", identity);
         console2.log("ReputationRegistry", erc8004Reputation);
         console2.log("USDC", usdc);
+        console2.log("USDC ERC-20 decimals", ARC_USDC_DECIMALS);
+        if (block.chainid == ARC_TESTNET) {
+            console2.log("ValidationRegistry", ARC_VALIDATION);
+            console2.log("AgenticCommerce", ARC_AGENTIC_COMMERCE);
+        }
 
         string memory json = "deploy";
         vm.serializeUint(json, "chainId", block.chainid);
+        vm.serializeUint(json, "usdcDecimals", ARC_USDC_DECIMALS);
         vm.serializeAddress(json, "deployer", deployer);
         vm.serializeAddress(json, "admin", admin);
         vm.serializeAddress(json, "treasury", treasury);
         vm.serializeAddress(json, "usdc", usdc);
         vm.serializeAddress(json, "identityRegistry", identity);
         vm.serializeAddress(json, "erc8004Reputation", erc8004Reputation);
+        vm.serializeAddress(json, "validationRegistry", block.chainid == ARC_TESTNET ? ARC_VALIDATION : address(0));
+        vm.serializeAddress(json, "agenticCommerce", block.chainid == ARC_TESTNET ? ARC_AGENTIC_COMMERCE : address(0));
         vm.serializeAddress(json, "config", address(config));
         vm.serializeAddress(json, "paircReputation", address(reputation));
         vm.serializeAddress(json, "introEscrow", address(introEscrow));

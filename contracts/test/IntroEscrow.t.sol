@@ -44,24 +44,35 @@ contract IntroEscrowTest is PaircBase {
         assertEq(reputation.acceptanceBps(aliceAgent), 0);
     }
 
-    function test_spamPaysRecipientMinusCappedFee() public {
+    function test_spamSlashesStakeToTreasuryNotRecipient() public {
         uint256 bobBefore = usdc.balanceOf(bob);
+        uint256 aliceBefore = usdc.balanceOf(alice);
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
 
         vm.prank(bob);
         intros.markSpam(id);
 
-        uint256 fee = (STAKE * FEE_BPS) / 10_000;
-        assertEq(usdc.balanceOf(bob), bobBefore + STAKE - fee);
-        assertEq(intros.accruedFees(), fee);
-        assertEq(usdc.balanceOf(address(intros)), fee);
+        assertEq(usdc.balanceOf(bob), bobBefore);
+        assertEq(usdc.balanceOf(alice), aliceBefore - STAKE);
+        assertEq(intros.accruedFees(), STAKE);
+        assertEq(intros.lockedStakes(), 0);
+        assertEq(usdc.balanceOf(address(intros)), STAKE);
 
         (,, uint64 spam,,) = reputation.scores(aliceAgent);
         assertEq(spam, 1);
 
         intros.claimFees();
-        assertEq(usdc.balanceOf(treasury), fee);
+        assertEq(usdc.balanceOf(treasury), STAKE);
+        assertEq(usdc.balanceOf(bob), bobBefore);
         assertEq(usdc.balanceOf(address(intros)), 0);
+    }
+
+    function test_spamSlashEmitsFullStake() public {
+        uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        vm.prank(bob);
+        vm.expectEmit(true, false, false, true);
+        emit IntroEscrow.IntroMarkedSpam(id, STAKE);
+        intros.markSpam(id);
     }
 
     function test_timeoutRefundsRequester() public {
@@ -197,7 +208,7 @@ contract IntroEscrowTest is PaircBase {
         assertEq(intros.lockedStakes(), 0);
     }
 
-    function testFuzz_spamFeeNeverExceedsCap(uint96 rawStake, uint16 rawFee) public {
+    function testFuzz_spamSlashNeverPaysRecipient(uint96 rawStake, uint16 rawFee) public {
         uint16 feeBps = uint16(bound(uint256(rawFee), 0, config.MAX_FEE_BPS()));
         vm.prank(admin);
         config.scheduleFeeChange(treasury, feeBps);
@@ -212,11 +223,31 @@ contract IntroEscrowTest is PaircBase {
         vm.prank(bob);
         intros.markSpam(id);
 
-        uint256 fee = (stake * feeBps) / 10_000;
-        assertLe(fee, (stake * config.MAX_FEE_BPS()) / 10_000);
-        assertEq(usdc.balanceOf(bob), bobBefore + stake - fee);
-        assertEq(intros.accruedFees(), fee);
-        assertEq(usdc.balanceOf(address(intros)), fee);
+        assertEq(usdc.balanceOf(bob), bobBefore);
+        assertEq(intros.accruedFees(), stake);
+        assertEq(usdc.balanceOf(address(intros)), stake);
+        intros.claimFees();
+        assertEq(usdc.balanceOf(treasury), stake);
+        assertEq(usdc.balanceOf(bob), bobBefore);
+    }
+
+    function test_mockUsdcUsesSixDecimals() public view {
+        assertEq(usdc.decimals(), 6);
+        assertEq(intros.MIN_STAKE(), 100_000); // 0.10 USDC at 6 decimals
+        assertEq(bounties.MIN_AMOUNT(), 1_000_000); // 1 USDC at 6 decimals
+    }
+
+    function test_thirdPartyExpireRefundsOriginalPayer() public {
+        uint256 before = usdc.balanceOf(alice);
+        uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        vm.warp(block.timestamp + 1 days);
+
+        vm.prank(carol);
+        intros.expire(id);
+
+        assertEq(usdc.balanceOf(alice), before);
+        assertEq(usdc.balanceOf(carol), 10_000_000_000);
+        assertEq(uint8(intros.getIntro(id).status), uint8(IntroEscrow.Status.Expired));
     }
 
     function testFuzz_declineRefunds(uint96 rawStake) public {

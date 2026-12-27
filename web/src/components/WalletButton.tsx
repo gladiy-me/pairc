@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { useAccount, useBalance, useConnect, useDisconnect, useReadContract, useSwitchChain } from "wagmi";
-import { ARC_USDC, arcTestnet } from "@/lib/chain";
+import { ARC_USDC, NATIVE_USDC_DECIMALS, USDC_DECIMALS, arcTestnet, explorerAddress } from "@/lib/chain";
 import { formatUsdc, shortAddress } from "@/lib/format";
 
 const erc20Balance = [
@@ -56,10 +56,37 @@ export function WalletButton() {
 
   const usdc =
     token.data !== undefined
-      ? formatUsdc(Number(formatUnits(token.data, 6)))
+      ? formatUsdc(Number(formatUnits(token.data, USDC_DECIMALS)))
       : native.data
-        ? formatUsdc(Number(formatUnits(native.data.value, native.data.decimals)))
+        ? formatUsdc(Number(formatUnits(native.data.value, native.data.decimals ?? NATIVE_USDC_DECIMALS)))
         : "— USDC";
+
+  async function ensureArc() {
+    try {
+      await switchChain({ chainId: arcTestnet.id });
+    } catch {
+      const ethereum = (window as unknown as { ethereum?: { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> } }).ethereum;
+      if (!ethereum) return;
+      await ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [
+          {
+            chainId: `0x${arcTestnet.id.toString(16)}`,
+            chainName: "Arc Testnet",
+            nativeCurrency: { name: "USDC", symbol: "USDC", decimals: NATIVE_USDC_DECIMALS },
+            rpcUrls: ["https://rpc.testnet.arc.io"],
+            blockExplorerUrls: ["https://explorer.testnet.arc.io"],
+          },
+        ],
+      });
+    }
+  }
+
+  useEffect(() => {
+    if (isConnected && !onArc) void ensureArc();
+    // Switch once when a wallet connects on another chain.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConnected, onArc]);
 
   if (!isConnected || !address) {
     return (
@@ -97,7 +124,11 @@ export function WalletButton() {
         <div className="absolute right-0 top-12 z-30 w-72 rounded-xl border border-border-subtle bg-surface p-4 shadow-modal">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ ARC TESTNET }"}</p>
           <p className="mt-2 font-mono text-[18px] font-medium tabular text-ink-primary">{usdc}</p>
-          <p className="mt-1 font-mono text-[12px] text-ink-muted tabular">{address}</p>
+          <p className="mt-1 text-[12px]">
+            <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="font-mono tabular text-arc-blue hover:underline">
+              {shortAddress(address)}
+            </a>
+          </p>
           <dl className="mt-4 space-y-2 text-[13px]">
             <div className="flex justify-between gap-3">
               <dt className="text-ink-muted">Network</dt>
@@ -111,7 +142,7 @@ export function WalletButton() {
           {!onArc ? (
             <button
               type="button"
-              onClick={() => switchChain({ chainId: arcTestnet.id })}
+              onClick={() => void ensureArc()}
               className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full bg-arc-blue text-[14px] font-medium text-white hover:bg-arc-blue-hover"
             >
               Switch to Arc Testnet
@@ -123,7 +154,7 @@ export function WalletButton() {
             rel="noreferrer"
             className="mt-3 block text-[13px] text-arc-blue"
           >
-            Arc Testnet faucet
+            Get test USDC
           </a>
           <button
             type="button"

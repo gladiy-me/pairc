@@ -21,12 +21,42 @@ export default function AgentPage() {
   const [status, setStatus] = useState("");
   const [prefs, setPrefs] = useState<Prefs>({ stake: "10", cap: "5", mode: "builtin" });
   const [connectOpen, setConnectOpen] = useState(false);
+  const [circle, setCircle] = useState("");
+  const [available, setAvailable] = useState(false);
+  const [creating, setCreating] = useState(false);
+  async function provision() {
+    if (
+      !window.confirm(
+        "Create a developer-controlled Arc Testnet wallet through Circle? Pairc controls this wallet. No funds are transferred.",
+      )
+    )
+      return;
+    setCreating(true);
+    try {
+      const res = await fetch("/api/agent/wallet", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ consent: true }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCircle(data.address);
+        setStatus("Circle wallet created.");
+      } else setStatus(data.error);
+    } catch {
+      setStatus("Wallet status unknown. Reload before retrying.");
+    } finally {
+      setCreating(false);
+    }
+  }
   const [agentId, setAgentId] = useState("");
 
   useEffect(() => {
     const saved = window.localStorage.getItem("pairc-agent-prefs");
     if (saved) setPrefs(JSON.parse(saved) as Prefs);
     function load() {
+      setCircle("");
+      setAvailable(false);
       fetch("/api/me")
         .then(async (res) => {
           if (res.status === 401) {
@@ -34,9 +64,20 @@ export default function AgentPage() {
             return;
           }
           const data = (await res.json()) as {
+            circleAddress: string | null;
+            canProvision: boolean;
             viewer: { name: string };
-            profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string; agentId: string };
+            profile: null | {
+              displayName: string;
+              role: string;
+              offer: string;
+              seek: string;
+              contact: string;
+              agentId: string;
+            };
           };
+          setCircle(data.circleAddress || "");
+          setAvailable(data.canProvision);
           if (data.profile) {
             setName(data.profile.displayName);
             setRole(data.profile.role);
@@ -125,11 +166,19 @@ export default function AgentPage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="text-[13px] text-ink-muted">
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary" />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary"
+            />
           </label>
           <label className="text-[13px] text-ink-muted">
             Contact, shown only after both accept
-            <input value={contact} onChange={(e) => setContact(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary" />
+            <input
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary"
+            />
           </label>
         </div>
 
@@ -165,8 +214,22 @@ export default function AgentPage() {
         </label>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <Segment label="Minimum stake" options={STAKES} value={prefs.stake} onChange={(stake) => setPrefs({ ...prefs, stake })} suffix=" USDC" />
-          <Segment label="Weekly intro cap" options={CAPS} value={prefs.cap} onChange={(cap) => setPrefs({ ...prefs, cap })} />
+          <p className="col-span-full text-sm text-ink-secondary">
+            Local preferences only. The matching service does not enforce these limits.
+          </p>
+          <Segment
+            label="Minimum stake"
+            options={STAKES}
+            value={prefs.stake}
+            onChange={(stake) => setPrefs({ ...prefs, stake })}
+            suffix=" USDC"
+          />
+          <Segment
+            label="Weekly intro cap"
+            options={CAPS}
+            value={prefs.cap}
+            onChange={(cap) => setPrefs({ ...prefs, cap })}
+          />
         </div>
         <div className="mt-4">
           <p className="text-[13px] text-ink-muted">Agent mode</p>
@@ -197,14 +260,33 @@ export default function AgentPage() {
           />
         </label>
 
+        <p className="mt-4 text-sm text-ink-secondary">
+          Matching may send your name, role, offer and request to an AI provider. Keep private details out of those
+          fields.
+        </p>
         <button
           type="button"
           onClick={activate}
           className="mt-8 inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-[14px] font-medium text-white hover:bg-brand-hover"
         >
-          Activate My Agent on Arc
+          Save profile and find matches
         </button>
         {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
+        <section className="mt-5 space-y-3 rounded-xl border border-border-subtle bg-surface p-5 text-sm">
+          <h2 className="font-medium">Circle agent wallet · Arc Testnet</h2>
+          <p>Pairc controls this test wallet. Your connected wallet signs escrow transactions.</p>
+          {circle ? (
+            <a className="break-all text-brand underline" href={"https://explorer.testnet.arc.io/address/" + circle}>
+              {circle}
+            </a>
+          ) : available ? (
+            <button className="rounded-full border px-4 py-3" disabled={creating} onClick={provision}>
+              {creating ? "Creating…" : "Create test wallet"}
+            </button>
+          ) : (
+            <p>Provisioning unavailable for this session.</p>
+          )}
+        </section>
         <ConnectAgentModal open={connectOpen} onClose={() => setConnectOpen(false)} />
       </section>
 
@@ -220,8 +302,14 @@ export default function AgentPage() {
         <p className="mt-3 text-[13px] text-ink-muted">Seeks</p>
         <p className="text-[15px] leading-[1.55] text-ink-secondary">{mandate.seek}</p>
         <dl className="mt-4 space-y-1 font-mono text-[12px] tabular text-ink-secondary">
-          <div className="flex justify-between"><dt>Stake floor</dt><dd>${prefs.stake}.00 USDC</dd></div>
-          <div className="flex justify-between"><dt>Weekly cap</dt><dd>{prefs.cap}</dd></div>
+          <div className="flex justify-between">
+            <dt>Stake floor</dt>
+            <dd>${prefs.stake}.00 USDC</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Weekly cap</dt>
+            <dd>{prefs.cap}</dd>
+          </div>
         </dl>
         <p className="mt-4 rounded-md bg-surface-subtle px-3 py-2 text-[13px] text-ink-secondary">
           Your raw notes and contact handle stay private until both sides click Accept.
@@ -264,7 +352,15 @@ function Segment({
   );
 }
 
-function ModeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function ModeButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"

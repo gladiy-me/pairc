@@ -71,6 +71,16 @@ contract IntroEscrow is ReentrancyGuard {
     uint256 public lockedStakes;
     uint256 public heldSlashes;
 
+    struct PenaltyTerms {
+        uint16 slashBps;
+        uint16 spamRateBps;
+        uint16 spamRateMinSample;
+        uint64 disputeWindow;
+        uint64 resolutionWindow;
+    }
+
+    /// @notice Immutable economic terms for each funded introduction.
+    mapping(uint256 introId => PenaltyTerms) public penaltyTerms;
     mapping(uint256 introId => Intro) public intros;
     mapping(address recipient => uint256) public introsReceived;
     mapping(address recipient => uint256) public spamMarks;
@@ -146,6 +156,13 @@ contract IntroEscrow is ReentrancyGuard {
             slashHeld: 0,
             disputeHash: bytes32(0)
         });
+        penaltyTerms[introId] = PenaltyTerms({
+            slashBps: config.slashBps(),
+            spamRateBps: config.spamRateBps(),
+            spamRateMinSample: config.spamRateMinSample(),
+            disputeWindow: config.disputeWindow(),
+            resolutionWindow: config.disputeResolutionWindow()
+        });
         lockedStakes += stake;
         introsReceived[recipient] += 1;
 
@@ -198,7 +215,8 @@ contract IntroEscrow is ReentrancyGuard {
             return;
         }
 
-        if (_rateLimited(intro.recipient)) {
+        PenaltyTerms storage terms = penaltyTerms[introId];
+        if (_rateLimited(intro.recipient, terms)) {
             _refund(intro, Status.Declined, IntroOutcome.Declined);
             emit SpamMarkRateLimited(introId, intro.recipient);
             emit IntroDeclined(introId);
@@ -206,12 +224,12 @@ contract IntroEscrow is ReentrancyGuard {
         }
 
         uint256 stake = intro.stake;
-        uint256 slash = (stake * config.slashBps()) / config.BPS_DENOMINATOR();
+        uint256 slash = (stake * terms.slashBps) / config.BPS_DENOMINATOR();
         uint256 refund = stake - slash;
 
         intro.status = Status.Spam;
         intro.slashHeld = uint128(slash);
-        intro.disputeDeadline = uint64(block.timestamp) + config.disputeWindow();
+        intro.disputeDeadline = uint64(block.timestamp) + terms.disputeWindow;
         lockedStakes -= stake;
         heldSlashes += slash;
 
@@ -233,7 +251,7 @@ contract IntroEscrow is ReentrancyGuard {
         bytes32 requestHash = keccak256(abi.encode(introId, intro.commitment, "pairc-spam-dispute"));
         intro.status = Status.SpamDisputed;
         intro.disputeHash = requestHash;
-        intro.disputeDeadline = uint64(block.timestamp) + config.disputeResolutionWindow();
+        intro.disputeDeadline = uint64(block.timestamp) + penaltyTerms[introId].resolutionWindow;
 
         address registry = config.validationRegistry();
         if (registry != address(0)) {
@@ -324,10 +342,10 @@ contract IntroEscrow is ReentrancyGuard {
         if (block.timestamp >= intro.expiresAt) revert IntroExpiredError();
     }
 
-    function _rateLimited(address recipient) private view returns (bool) {
+    function _rateLimited(address recipient, PenaltyTerms storage terms) private view returns (bool) {
         uint256 received = introsReceived[recipient];
-        if (received < config.spamRateMinSample()) return false;
-        return spamMarks[recipient] * config.BPS_DENOMINATOR() > received * config.spamRateBps();
+        if (received < terms.spamRateMinSample) return false;
+        return spamMarks[recipient] * config.BPS_DENOMINATOR() > received * terms.spamRateBps;
     }
 
     function _refund(Intro storage intro, Status status, IntroOutcome outcome) private {

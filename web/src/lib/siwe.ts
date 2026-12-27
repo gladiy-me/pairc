@@ -8,12 +8,11 @@ const NONCE_TTL_MS = 10 * 60 * 1000;
 const client = createPublicClient({ chain: arcTestnet, transport: http() });
 
 export function requestHost(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwarded || request.headers.get("host") || new URL(request.url).host;
-  return host.toLowerCase();
+  return new URL(process.env.PAIRC_ORIGIN || request.url).host.toLowerCase();
 }
 
 export async function issueNonce(): Promise<string> {
+  await sql("delete from siwe_nonces where expires_at <= now()");
   const nonce = randomBytes(16).toString("hex");
   const expires = new Date(Date.now() + NONCE_TTL_MS).toISOString();
   await sql("insert into siwe_nonces (nonce, expires_at) values ($1, $2)", [nonce, expires]);
@@ -43,6 +42,20 @@ export async function verifySiweLogin(input: {
   if (parsed.chainId !== arcTestnet.id) return { error: "wrong chain" };
   if ((parsed.domain ?? "").toLowerCase() !== input.host) return { error: "wrong domain" };
   if (parsed.version !== "1") return { error: "invalid message" };
+  const origin = process.env.PAIRC_ORIGIN
+    ? new URL(process.env.PAIRC_ORIGIN).origin
+    : (process.env.NODE_ENV !== "production" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(input.host)
+        ? "http://"
+        : "https://") + input.host;
+  if (parsed.uri !== origin) return { error: "wrong URI" };
+  if (
+    !parsed.issuedAt ||
+    !Number.isFinite(parsed.issuedAt.getTime()) ||
+    parsed.issuedAt.getTime() > Date.now() + 60000 ||
+    parsed.issuedAt.getTime() < Date.now() - NONCE_TTL_MS ||
+    (parsed.notBefore && parsed.notBefore.getTime() > Date.now())
+  )
+    return { error: "invalid sign-in time" };
   if (!nonce) return { error: "missing nonce" };
   if (parsed.expirationTime && parsed.expirationTime.getTime() < Date.now()) return { error: "message expired" };
 

@@ -1,10 +1,10 @@
 export type AgentWallet =
-  | { mode: "circle"; address: string; walletId: string }
-  | { mode: "fallback"; address: string; reason: string };
+  { mode: "circle"; address: string; walletId: string } | { mode: "fallback"; address: string; reason: string };
 
 type CircleClient = {
   createWalletSet: (input: { name: string }) => Promise<{ data?: { walletSet?: { id?: string } } }>;
   createWallets: (input: {
+    idempotencyKey?: string;
     walletSetId: string;
     blockchains: string[];
     count: number;
@@ -41,7 +41,12 @@ async function walletSetId(circle: CircleClient): Promise<string> {
  * Create an Arc testnet developer-controlled wallet for an agent.
  * When Circle keys are absent, or the API call fails, the caller keeps the local wallet.
  */
-export async function createAgentWallet(refId: string, name: string, fallbackAddress = ""): Promise<AgentWallet> {
+export async function createAgentWallet(
+  refId: string,
+  name: string,
+  fallbackAddress = "",
+  idempotencyKey?: string,
+): Promise<AgentWallet> {
   if (!circleConfigured()) {
     return { mode: "fallback", address: fallbackAddress, reason: "Circle keys are not set" };
   }
@@ -49,6 +54,7 @@ export async function createAgentWallet(refId: string, name: string, fallbackAdd
     const circle = await client();
     const setId = await walletSetId(circle);
     const created = await circle.createWallets({
+      idempotencyKey,
       walletSetId: setId,
       blockchains: ["ARC-TESTNET"],
       count: 1,

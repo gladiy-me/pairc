@@ -8,7 +8,11 @@ const cache = globalThis as unknown as { paircSessionSecret?: Promise<string> };
 type SessionPayload = { address: string; exp: number };
 
 function productionHost(): boolean {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "" || (process.env.VERCEL?.trim() ?? "") !== "";
+  return (
+    process.env.NODE_ENV === "production" ||
+    (process.env.CURSOR_APP_ID?.trim() ?? "") !== "" ||
+    (process.env.VERCEL?.trim() ?? "") !== ""
+  );
 }
 
 async function sessionSecret(): Promise<string> {
@@ -16,7 +20,8 @@ async function sessionSecret(): Promise<string> {
   if (fromEnv.length >= 32) return fromEnv;
   if (!productionHost() && fromEnv.length === 0) {
     // Local and test runs only. Published hosts persist a generated secret instead.
-    return "pairc-dev-session-secret-not-for-production";
+    cache.paircSessionSecret ??= Promise.resolve(randomBytes(32).toString("hex"));
+    return cache.paircSessionSecret;
   }
   cache.paircSessionSecret ??= loadOrCreateSecret().catch((error: unknown) => {
     cache.paircSessionSecret = undefined;
@@ -29,10 +34,7 @@ async function loadOrCreateSecret(): Promise<string> {
   const existing = await sql<{ value: string }>("select value from app_secrets where name = $1", ["session"]);
   if (existing[0]?.value && existing[0].value.length >= 32) return existing[0].value;
   const value = randomBytes(32).toString("hex");
-  await sql(
-    "insert into app_secrets (name, value) values ($1, $2) on conflict (name) do nothing",
-    ["session", value],
-  );
+  await sql("insert into app_secrets (name, value) values ($1, $2) on conflict (name) do nothing", ["session", value]);
   const stored = await sql<{ value: string }>("select value from app_secrets where name = $1", ["session"]);
   if (!stored[0]?.value) throw new Error("session secret unavailable");
   return stored[0].value;
@@ -49,20 +51,14 @@ export async function createSessionCookie(address: string, secure: boolean): Pro
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const token = `${body}.${sign(body, await sessionSecret())}`;
-  const parts = [
-    `${COOKIE}=${token}`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    `Max-Age=${MAX_AGE_SEC}`,
-  ];
-  if (secure) parts.push("Secure");
+  const parts = [`${COOKIE}=${token}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${MAX_AGE_SEC}`];
+  if (secure || process.env.NODE_ENV === "production") parts.push("Secure");
   return parts.join("; ");
 }
 
 export function clearSessionCookie(secure: boolean): string {
   const parts = [`${COOKIE}=`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"];
-  if (secure) parts.push("Secure");
+  if (secure || process.env.NODE_ENV === "production") parts.push("Secure");
   return parts.join("; ");
 }
 
@@ -76,7 +72,12 @@ export async function readSessionAddress(request: Request): Promise<string | nul
   const cookie = request.headers.get("cookie") ?? "";
   const match = cookie.match(/(?:^|;\s*)pairc_session=([^;]+)/);
   if (!match) return null;
-  const token = decodeURIComponent(match[1]);
+  let token: string;
+  try {
+    token = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return null;
   const body = token.slice(0, dot);

@@ -65,7 +65,7 @@ The held slash becomes accrued fees only after the dispute window closes with no
 
 `PaircConfig.validator` is the MVP dispute resolver. The admin sets that address, and the validator can uphold or overturn a disputed slash. This is a centralization point. The later path is the ERC-8004 Validation Registry at `0x8004Cb1BF31DAf7788923b405b754f57acEB4272`, with `syncValidation` reading the response. The official registry accepts `validationRequest` only from the agent owner or an approved operator, so the escrow's request is best-effort and a failed request does not decide the dispute. Until that path is the only resolver, a validator key can move a held slash to the treasury or back to the sender.
 
-Grief parameters are not timelocked. The admin can change the slash share, the spam-rate threshold, and the dispute windows immediately, inside the hard bounds. A change does not rewrite a slash that is already held.
+In this source revision, penaltyTerms snapshots the rates, minimum sample and dispute windows for each newly funded intro. The deployed addresses above predate this change. Grief parameters are not timelocked. The admin can change the slash share, the spam-rate threshold, and the dispute windows immediately, inside the hard bounds. A change does not rewrite a slash that is already held.
 
 ## Known limitations
 
@@ -78,7 +78,7 @@ Grief parameters are not timelocked. The admin can change the slash share, the s
 - The matching service sees offer and seek text. Contact handles stay hidden until both people accept. That is an application rule, not a contract rule.
 - Sample agent ids in the preview are fixtures in ERC-8004 decimal form. They are not live mints on the Arc identity registry.
 - Timeout refunds, undisputed slash finalization, and unresolved-dispute refunds depend on someone calling the permissionless settlement function after the deadline. The contracts do not auto-settle.
-- The preview app records the same outcomes. It does not move USDC until the escrow addresses are published.
+- The board and inbox are offchain. The separate /escrow page uses browser wallet signatures on Arc Testnet. It requires manual settlement and does not synchronize the database automatically.
 
 ## Audit request
 

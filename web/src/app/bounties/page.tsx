@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Modal } from "@/components/Modal";
 import { SettlementNote } from "@/components/SettlementNote";
 import { formatUsdc, shortHash } from "@/lib/format";
 
@@ -46,7 +47,9 @@ export default function BountiesPage() {
       setError("");
       setItems(data.items);
     } else {
-      setError(res.status === 401 ? "Sign in with your wallet to open bounties." : data.error || "Could not load bounties.");
+      setError(
+        res.status === 401 ? "Sign in with your wallet to open bounties." : data.error || "Could not load bounties.",
+      );
     }
   }
 
@@ -59,10 +62,21 @@ export default function BountiesPage() {
 
   const visible = useMemo(() => {
     const filtered = items.filter((item) => matchesFilter(item.brief, filter));
-    return [...filtered].sort((a, b) =>
-      sort === "amount" ? Number(b.amountUsdc) - Number(a.amountUsdc) : 0,
-    );
+    return [...filtered].sort((a, b) => (sort === "amount" ? Number(b.amountUsdc) - Number(a.amountUsdc) : 0));
   }, [items, filter, sort]);
+
+  const [saving, setSaving] = useState(false);
+  async function save(task: () => Promise<void>) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await task();
+    } catch {
+      (referId ? setReferStatus : setError)("Connection interrupted. Refresh before retrying.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function refer() {
     if (!referId) return;
@@ -88,7 +102,11 @@ export default function BountiesPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error === "no profile" ? "Save your agent before posting a bounty." : data.error || "Could not post the bounty.");
+      setError(
+        data.error === "no profile"
+          ? "Save your agent before posting a bounty."
+          : data.error || "Could not post the bounty.",
+      );
       return;
     }
     setBrief("");
@@ -103,7 +121,7 @@ export default function BountiesPage() {
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-bounty">{"{ BOUNTIES }"}</p>
           <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
-            Put USDC in escrow for the one introduction you cannot make yourself.
+            Post a brief, then fund it separately on Arc Testnet.
           </h1>
         </div>
         <button
@@ -148,13 +166,17 @@ export default function BountiesPage() {
             </div>
             <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {item.demo ? <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">Sample</span> : null}
-              <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[12px] text-ink-muted">{shortHash(item.needCommitment)}</span>
+              {item.demo ? (
+                <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">
+                  Sample
+                </span>
+              ) : null}
+              <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[12px] text-ink-muted">
+                {shortHash(item.needCommitment)}
+              </span>
             </div>
-            <p className="mt-4 text-[13px] text-ink-muted">
-              Paid only after both matched people confirm.
-            </p>
-            <SettlementNote kind="bounty" />
+            <p className="mt-4 text-[13px] text-ink-muted">Escrow pays the connector after both people confirm.</p>
+            <SettlementNote kind="bounty" demo={item.demo} commitment={item.needCommitment} amount={item.amountUsdc} />
             <button
               type="button"
               onClick={() => {
@@ -171,50 +193,86 @@ export default function BountiesPage() {
       </div>
 
       {referId ? (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink-primary/30 p-4 sm:items-center">
+        <Modal title="Refer a match" close={() => setReferId(null)}>
           <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
             <h2 className="font-serif text-[28px] tracking-[-0.015em]">Refer a match</h2>
-            <p className="mt-2 text-[14px] text-ink-secondary">Name who you would introduce and why they fit this bounty. Contact details stay off this note.</p>
+            <p className="mt-2 text-[14px] text-ink-secondary">
+              Name who you would introduce and why they fit this bounty. Contact details stay off this note.
+            </p>
             <label className="mt-4 block text-[13px] text-ink-muted">
               The match
-              <textarea value={referNote} onChange={(e) => setReferNote(e.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary" />
+              <textarea
+                value={referNote}
+                onChange={(e) => setReferNote(e.target.value)}
+                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary"
+              />
             </label>
             {referStatus ? <p className="mt-3 text-[13px] text-ink-secondary">{referStatus}</p> : null}
             <div className="mt-5 flex gap-2">
-              <button type="button" onClick={refer} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => save(refer)}
+                className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white"
+              >
                 Send referral
               </button>
-              <button type="button" onClick={() => setReferId(null)} className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]">
+              <button
+                type="button"
+                onClick={() => setReferId(null)}
+                className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]"
+              >
                 Close
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       ) : null}
 
       {open ? (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink-primary/30 p-4 sm:items-center">
+        <Modal title="Post a bounty" close={() => setOpen(false)}>
           <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
             <h2 className="font-serif text-[28px] tracking-[-0.015em]">Post a bounty</h2>
-            <p className="mt-2 text-[14px] text-ink-secondary">Releases when both sides confirm the intro.</p>
+            <p className="mt-2 text-[14px] text-ink-secondary">
+              Saving a brief does not transfer USDC. Fund it separately from the board.
+            </p>
             <label className="mt-4 block text-[13px] text-ink-muted">
               Who you need
-              <textarea value={brief} onChange={(e) => setBrief(e.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary" />
+              <textarea
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary"
+              />
             </label>
             <label className="mt-3 block text-[13px] text-ink-muted">
               Amount in USDC
-              <input value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[15px] tabular text-ink-primary" />
+              <input
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[15px] tabular text-ink-primary"
+              />
             </label>
+            {error && <p role="alert">{error}</p>}
             <div className="mt-5 flex gap-2">
-              <button type="button" onClick={post} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white">
-                Record bounty
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => save(post)}
+                className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white"
+              >
+                Save brief
               </button>
-              <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]"
+              >
                 Cancel
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       ) : null}
     </div>
   );

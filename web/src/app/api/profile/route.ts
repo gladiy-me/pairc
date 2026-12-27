@@ -1,3 +1,4 @@
+import { allowMatch } from "@/lib/quota";
 import { bad, json, readJson, requireViewer, str } from "@/lib/http";
 import { runMatching, upsertProfile } from "@/lib/store";
 
@@ -6,6 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const viewer = await requireViewer(request);
   if (viewer instanceof Response) return viewer;
+  if (!(await allowMatch(viewer.key))) return json({ error: "Matching limit reached. Try again next minute." }, 429);
   const body = await readJson(request);
   const displayName = str(body.displayName, 80);
   const offer = str(body.offer, 800);

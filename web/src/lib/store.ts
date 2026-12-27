@@ -2,7 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { negotiate } from "./match";
 import { isErc8004AgentId } from "./agentId";
-import { createAgentWallet } from "./circleWallets";
 import { canDisputeSpam, recordedSpamStatus, type DisputeStatus } from "./grief";
 import { DEMO_BOUNTIES, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
@@ -192,17 +191,7 @@ export async function upsertProfile(
   }
   const id = `user:${ownerKey}`;
   const existing = await getProfileByOwner(ownerKey);
-  let wallet = input.wallet;
-  let circleWalletId = "";
-  if (!wallet) {
-    const created = await createAgentWallet(ownerKey, input.displayName, existing?.wallet ?? "");
-    if (created.mode === "circle") {
-      wallet = created.address;
-      circleWalletId = created.walletId;
-    } else {
-      wallet = created.address;
-    }
-  }
+  const wallet = input.wallet || existing?.wallet || "";
   await sql(
     `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo, updated_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now())
@@ -229,9 +218,6 @@ export async function upsertProfile(
       input.locale,
     ],
   );
-  if (circleWalletId) {
-    await sql("update profiles set circle_wallet_id = $2 where id = $1", [id, circleWalletId.slice(0, 80)]);
-  }
   await sql(
     `insert into reputation (profile_id) values ($1) on conflict (profile_id) do nothing`,
     [id],
@@ -370,38 +356,31 @@ export async function respond(
   const recorded = decision === "spam" ? recordedSpamStatus(proposal.agentAccepted) : decision;
   const overrode = decision === "spam" && recorded === "declined";
 
-  if (iAmA) {
-    await sql("update proposals set status_a = $2, overrode_agent = $3 where id = $1", [
-      proposalId,
-      recorded,
-      overrode,
-    ]);
-  } else {
-    await sql("update proposals set status_b = $2, overrode_agent = $3 where id = $1", [
-      proposalId,
-      recorded,
-      overrode,
-    ]);
-  }
-
-  // Demo personas are sample data. When the human accepts, the demo side accepts too
-  // so the double opt-in reveal can be shown. A decline or spam mark stays one-sided.
-  const other = await getProfile(iAmA ? proposal.profileB : proposal.profileA);
-  if (decision === "accepted" && other?.demo) {
-    if (iAmA) await sql("update proposals set status_b = 'accepted' where id = $1", [proposalId]);
-    else await sql("update proposals set status_a = 'accepted' where id = $1", [proposalId]);
-  }
-
+  // The pending check, demo response and reputation update commit together.
+  const side = iAmA ? "status_a" : "status_b";
+  const opposite = iAmA ? "status_b" : "status_a";
   const otherId = iAmA ? proposal.profileB : proposal.profileA;
   const column = recorded === "accepted" ? "accepted" : recorded === "spam" ? "spam" : "declined";
-  await sql(
-    `insert into reputation (profile_id, ${column}, unique_counterparties)
-     values ($1, 1, 1)
-     on conflict (profile_id) do update set
-       ${column} = reputation.${column} + 1,
-       unique_counterparties = reputation.unique_counterparties + 1`,
-    [otherId],
+  const changed = await sql(
+    `with decision as (
+       update proposals set ${side} = $2, overrode_agent = $3,
+         ${opposite} = case when $2 = 'accepted' and exists
+          (select 1 from profiles where id=$4 and demo) then 'accepted' else ${opposite} end
+       where id=$1 and ${side}='pending' returning id, demo
+     ), pair as (
+       insert into reputation_pairs (profile_id, other_id)
+       select $4, $5 from decision where not demo
+       on conflict do nothing returning profile_id
+     ), counted as (
+       insert into reputation (profile_id, ${column}, unique_counterparties)
+       select $4, 1, (select count(*) from pair)::int from decision where not demo
+       on conflict (profile_id) do update set
+         ${column} = reputation.${column} + 1,
+         unique_counterparties = reputation.unique_counterparties + excluded.unique_counterparties
+     ) select id from decision`,
+    [proposalId, recorded, overrode, otherId, me.id],
   );
+  if (!changed.length) throw new Error("already decided");
 }
 
 export async function disputeSpam(ownerKey: string, proposalId: string): Promise<void> {

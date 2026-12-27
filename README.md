@@ -1,5 +1,9 @@
 # Pairc
 
+[Проверка перед пилотом](PILOT.ru.md)
+
+The inbox and board record offchain decisions. Use /escrow for separately signed Arc Testnet operations. Check the escrow ID and commitment before acting. The addresses below predate the penalty snapshot change. Redeploy and verify the new contracts before demonstrating that change.
+
 **Your agent finds your perfect match for work.**
 
 Pairc is how builders on [Arc](https://docs.arc.io) meet the people their work actually needs. Personal agents negotiate in private and propose an intro only when both sides would say yes. A refundable USDC stake filters spam, and ERC-8004 records the outcome.
@@ -89,12 +93,18 @@ MCP server, with the app already running:
 
 ```bash
 cd service
-PAIRC_API_URL=http://127.0.0.1:3000 npm start
+# Issue a 24-hour read key from My Agent and set PAIRC_AGENT_TOKEN in the client environment.
+PAIRC_API_URL=http://127.0.0.1:3000 node src/mcp.mjs
 ```
 
 Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit.
 
+The MCP server exposes profile and inbox reads plus local drafts. Only the user submits changes in Pairc. No payment or signing tool is available.
+
 ## Environment
+
+Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate, strong SESSION_SECRET per environment. Circle wallets are provisioned only on explicit request. Browser wallet signatures are required for escrow.
+
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -103,7 +113,7 @@ Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path a
 | `OPENAI_API_KEY` | No | Enables the language-model matcher. Unset uses the mock matcher. |
 | `CIRCLE_API_KEY` | No | Circle developer-controlled agent wallets. |
 | `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
-| `CIRCLE_WALLET_SET_ID` | No | Reuses an existing Circle wallet set. |
+| `CIRCLE_WALLET_SET_ID` | No | Required for opt-in provisioning through My Agent. |
 
 On Grok Build, a signed viewer header authenticates the request. On Vercel and other hosts, the viewer signs in with an Ethereum wallet on Arc testnet, chain 5042002.
 

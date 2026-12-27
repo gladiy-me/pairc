@@ -4,9 +4,10 @@ export { USDC_DECIMALS };
 
 /** Format a human USDC amount. ERC-20 inputs must already be scaled with 6 decimals. */
 export function formatUsdc(amount: string | number): string {
-  const value = typeof amount === "number" ? amount : Number(amount);
-  if (!Number.isFinite(value)) return `${amount} USDC`;
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
+  const value = String(amount);
+  if (!/^\d+(\.\d{1,18})?$/.test(value)) return value + " USDC";
+  const [whole, fraction = ""] = value.split(".");
+  return "$" + BigInt(whole).toLocaleString("en-US") + "." + fraction.replace(/0+$/, "").padEnd(2, "0") + " USDC";
 }
 
 export function shortAddress(address: string): string {

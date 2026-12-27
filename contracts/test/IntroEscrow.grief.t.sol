@@ -289,6 +289,28 @@ contract IntroEscrowGriefTest is PaircBase {
         config.setGriefParams(5_000, 3_000, 5, 72 hours, 72 hours);
     }
 
+    function test_fundedIntroRetainsOriginalTerms() public {
+        uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        vm.prank(admin);
+        config.setGriefParams(10_000, 5_000, 10, 48 hours, 48 hours);
+        (uint16 share, uint16 rate, uint16 sample,,) = intros.penaltyTerms(id);
+        assertEq(share, 5_000);
+        assertEq(rate, 3_000);
+        assertEq(sample, 5);
+        vm.prank(bob);
+        intros.markSpam(id);
+        assertEq(intros.getIntro(id).slashHeld, STAKE / 2);
+        assertEq(intros.getIntro(id).disputeDeadline, block.timestamp + 72 hours);
+        uint256 filedAt = vm.getBlockTimestamp() + 1 hours;
+        vm.warp(filedAt);
+        vm.prank(alice);
+        intros.disputeSpam(id);
+        assertEq(intros.getIntro(id).disputeDeadline, filedAt + 72 hours);
+        uint256 next = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        (uint16 newShare,,,,) = intros.penaltyTerms(next);
+        assertEq(newShare, 10_000);
+    }
+
     function test_defaultGriefParams() public view {
         assertEq(config.slashBps(), 5_000);
         assertEq(config.spamRateBps(), 3_000);

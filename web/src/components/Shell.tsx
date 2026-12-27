@@ -75,7 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <div className="border-b border-brand/10 bg-brand-tint px-5 py-2 text-center text-[13px] text-brand">
-          Demo Network. Sample personas are labeled and are not real people.
+          Offchain preview · Samples are fictional. <Link className="underline" href="/escrow">Open Arc Testnet escrow</Link>
         </div>
         <main className="mx-auto max-w-[1160px] px-5 pb-24 pt-6 sm:px-8 md:pb-12">{children}</main>
         <footer className="border-t border-border-subtle pb-20 md:pb-0">

@@ -61,9 +61,9 @@ export function WalletButton() {
 
   const usdc =
     token.data !== undefined
-      ? formatUsdc(Number(formatUnits(token.data, USDC_DECIMALS)))
+      ? formatUsdc(formatUnits(token.data, USDC_DECIMALS))
       : native.data
-        ? formatUsdc(Number(formatUnits(native.data.value, native.data.decimals ?? NATIVE_USDC_DECIMALS)))
+        ? formatUsdc(formatUnits(native.data.value, native.data.decimals ?? NATIVE_USDC_DECIMALS))
         : "— USDC";
 
   async function ensureArc() {

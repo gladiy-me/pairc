@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { migrationFiles, migrationsDir } from "./migrations";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+const databaseUrl = process.env.NODE_ENV === "test" ? "" : (process.env.DATABASE_URL?.trim() ?? "");
 const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const onVercel = (process.env.VERCEL?.trim() ?? "") !== "";
 const cache = globalThis as unknown as {
@@ -13,17 +13,13 @@ const cache = globalThis as unknown as {
   dbReady?: Promise<void>;
 };
 
-export async function sql<T = Record<string, unknown>>(
-  text: string,
-  params: unknown[] = [],
-): Promise<T[]> {
+export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   if (databaseUrl !== "") {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
     await ensurePostgres();
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
-  const building =
-    process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
+  const building = process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
   if ((published || onVercel) && !building) {
     throw new Error("DATABASE_URL is not set");
   }
@@ -51,7 +47,9 @@ async function migratePostgres(): Promise<void> {
     await client.query(
       "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
     );
-    const done = new Set((await client.query<{ name: string }>("select name from schema_migrations")).rows.map((row) => row.name));
+    const done = new Set(
+      (await client.query<{ name: string }>("select name from schema_migrations")).rows.map((row) => row.name),
+    );
     const dir = await migrationsDir();
     for (const file of (await migrationFiles()).filter((name) => !done.has(name))) {
       await client.query("begin");
@@ -71,7 +69,9 @@ async function migratePostgres(): Promise<void> {
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  const db = new PGlite(
+    process.env.NODE_ENV === "production" || process.env.NODE_ENV === "test" ? undefined : ".pglite",
+  );
   try {
     await db.exec("create table if not exists schema_migrations (name text primary key)");
     const done = new Set(

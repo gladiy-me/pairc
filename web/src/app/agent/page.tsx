@@ -26,21 +26,33 @@ export default function AgentPage() {
   useEffect(() => {
     const saved = window.localStorage.getItem("pairc-agent-prefs");
     if (saved) setPrefs(JSON.parse(saved) as Prefs);
-    fetch("/api/me")
-      .then((res) => res.json())
-      .then((data: { viewer: { name: string }; profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string; agentId: string } }) => {
-        if (data.profile) {
-          setName(data.profile.displayName);
-          setRole(data.profile.role);
-          setOffer(data.profile.offer);
-          setSeek(data.profile.seek);
-          setContact(data.profile.contact);
-          setAgentId(data.profile.agentId);
-        } else if (data.viewer.name !== "Dev Viewer") {
-          setName(data.viewer.name);
-        }
-      })
-      .catch(() => setStatus("Could not load your agent."));
+    function load() {
+      fetch("/api/me")
+        .then(async (res) => {
+          if (res.status === 401) {
+            setStatus("Sign in with your wallet to open your agent.");
+            return;
+          }
+          const data = (await res.json()) as {
+            viewer: { name: string };
+            profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string; agentId: string };
+          };
+          if (data.profile) {
+            setName(data.profile.displayName);
+            setRole(data.profile.role);
+            setOffer(data.profile.offer);
+            setSeek(data.profile.seek);
+            setContact(data.profile.contact);
+            setAgentId(data.profile.agentId);
+          } else if (data.viewer.name !== "Dev Viewer") {
+            setName(data.viewer.name);
+          }
+        })
+        .catch(() => setStatus("Could not load your agent."));
+    }
+    load();
+    window.addEventListener("pairc:auth", load);
+    return () => window.removeEventListener("pairc:auth", load);
   }, []);
 
   const mandate = useMemo(

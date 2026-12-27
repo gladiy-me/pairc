@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatUnits } from "viem";
-import { useAccount, useBalance, useConnect, useDisconnect, useReadContract, useSwitchChain } from "wagmi";
+import { createSiweMessage } from "viem/siwe";
+import { useAccount, useBalance, useConnect, useDisconnect, useReadContract, useSignMessage, useSwitchChain } from "wagmi";
 import { ARC_USDC, NATIVE_USDC_DECIMALS, USDC_DECIMALS, arcTestnet, explorerAddress } from "@/lib/chain";
 import { formatUsdc, shortAddress } from "@/lib/format";
 
@@ -21,8 +22,12 @@ export function WalletButton() {
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
+  const { signMessageAsync } = useSignMessage();
   const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [signError, setSignError] = useState("");
   const root = useRef<HTMLDivElement>(null);
 
   const onArc = chainId === arcTestnet.id;
@@ -83,6 +88,50 @@ export function WalletButton() {
   }
 
   useEffect(() => {
+    fetch("/api/me")
+      .then((res) => setNeedsSignIn(res.status === 401))
+      .catch(() => setNeedsSignIn(false));
+  }, [isConnected, address]);
+
+  async function signIn() {
+    if (!address) {
+      onConnect();
+      return;
+    }
+    setSigning(true);
+    setSignError("");
+    try {
+      if (!onArc) await ensureArc();
+      const nonceRes = await fetch("/api/auth/nonce");
+      const nonceBody = (await nonceRes.json()) as { nonce?: string };
+      if (!nonceRes.ok || !nonceBody.nonce) throw new Error("Could not start wallet sign-in.");
+      const message = createSiweMessage({
+        address,
+        chainId: arcTestnet.id,
+        domain: window.location.host,
+        nonce: nonceBody.nonce,
+        uri: window.location.origin,
+        version: "1",
+        statement: "Sign in to Pairc on Arc Testnet.",
+      });
+      const signature = await signMessageAsync({ message });
+      const verifyRes = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message, signature }),
+      });
+      const verifyBody = (await verifyRes.json()) as { error?: string };
+      if (!verifyRes.ok) throw new Error(verifyBody.error || "Wallet sign-in failed.");
+      setNeedsSignIn(false);
+      window.dispatchEvent(new Event("pairc:auth"));
+    } catch (error) {
+      setSignError(error instanceof Error ? error.message : "Wallet sign-in failed.");
+    } finally {
+      setSigning(false);
+    }
+  }
+
+  useEffect(() => {
     if (isConnected && !onArc) void ensureArc();
     // Switch once when a wallet connects on another chain.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +146,7 @@ export function WalletButton() {
           onClick={onConnect}
           className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[14px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-brand-hover"
         >
-          Connect Wallet
+          {needsSignIn ? "Sign in with wallet" : "Connect Wallet"}
         </button>
         {missing ? (
           <p className="absolute right-0 top-12 z-30 w-64 rounded-md border border-border-subtle bg-surface p-3 text-[13px] text-ink-secondary shadow-card">
@@ -109,7 +158,17 @@ export function WalletButton() {
   }
 
   return (
-    <div className="relative" ref={root}>
+    <div className="relative flex items-center gap-2" ref={root}>
+      {needsSignIn ? (
+        <button
+          type="button"
+          disabled={signing}
+          onClick={() => void signIn()}
+          className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-hover"
+        >
+          {signing ? "Waiting for signature…" : "Sign in with wallet"}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -156,11 +215,25 @@ export function WalletButton() {
           >
             Get test USDC
           </a>
+          {needsSignIn ? (
+            <button
+              type="button"
+              disabled={signing}
+              onClick={() => void signIn()}
+              className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full bg-brand text-[14px] font-medium text-white hover:bg-brand-hover"
+            >
+              {signing ? "Waiting for signature…" : "Sign in with wallet"}
+            </button>
+          ) : null}
+          {signError ? <p className="mt-2 text-[13px] text-signal-terracotta">{signError}</p> : null}
           <button
             type="button"
             onClick={() => {
-              disconnect();
-              setOpen(false);
+              void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+                disconnect();
+                setOpen(false);
+                window.dispatchEvent(new Event("pairc:auth"));
+              });
             }}
             className="mt-3 text-[13px] text-ink-secondary"
           >

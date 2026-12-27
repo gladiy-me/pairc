@@ -12,9 +12,14 @@ export default function ReputationPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
 
   useEffect(() => {
-    fetch("/api/reputation")
-      .then((res) => res.json())
-      .then((data) => setItems(data.items ?? []));
+    function load() {
+      fetch("/api/reputation")
+        .then((res) => res.json())
+        .then((data) => setItems(data.items ?? []));
+    }
+    load();
+    window.addEventListener("pairc:auth", load);
+    return () => window.removeEventListener("pairc:auth", load);
   }, []);
 
   const visible = useMemo(() => {

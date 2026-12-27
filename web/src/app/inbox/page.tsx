@@ -36,14 +36,18 @@ export default function InboxPage() {
     const res = await fetch("/api/inbox");
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Could not load the inbox.");
+      setError(res.status === 401 ? "Sign in with your wallet to open the inbox." : data.error || "Could not load the inbox.");
       return;
     }
+    setError("");
     setItems(data.items);
   }
 
   useEffect(() => {
     load();
+    const refresh = () => void load();
+    window.addEventListener("pairc:auth", refresh);
+    return () => window.removeEventListener("pairc:auth", refresh);
   }, []);
 
   const visible = useMemo(() => {

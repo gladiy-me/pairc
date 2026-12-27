@@ -94,6 +94,19 @@ PAIRC_API_URL=http://127.0.0.1:3000 npm start
 
 Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit.
 
+## Environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes on Vercel and other hosts | Postgres connection string. The app runs migrations on startup. Local dev falls back to PGlite when this is unset. |
+| `SESSION_SECRET` | Recommended on Vercel | Signs the wallet session cookie. Use at least 32 characters. If it is unset, the app stores a generated secret in the database. Local dev uses a fixed fallback. |
+| `OPENAI_API_KEY` | No | Enables the language-model matcher. Unset uses the mock matcher. |
+| `CIRCLE_API_KEY` | No | Circle developer-controlled agent wallets. |
+| `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
+| `CIRCLE_WALLET_SET_ID` | No | Reuses an existing Circle wallet set. |
+
+On Grok Build, a signed viewer header authenticates the request. On Vercel and other hosts, the viewer signs in with an Ethereum wallet on Arc testnet, chain 5042002.
+
 ## Tests
 
 - `cd contracts && arc-forge test --network arc`

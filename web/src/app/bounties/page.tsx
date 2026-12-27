@@ -42,12 +42,19 @@ export default function BountiesPage() {
   async function load() {
     const res = await fetch("/api/bounties");
     const data = await res.json();
-    if (res.ok) setItems(data.items);
-    else setError(data.error || "Could not load bounties.");
+    if (res.ok) {
+      setError("");
+      setItems(data.items);
+    } else {
+      setError(res.status === 401 ? "Sign in with your wallet to open bounties." : data.error || "Could not load bounties.");
+    }
   }
 
   useEffect(() => {
     load();
+    const refresh = () => void load();
+    window.addEventListener("pairc:auth", refresh);
+    return () => window.removeEventListener("pairc:auth", refresh);
   }, []);
 
   const visible = useMemo(() => {

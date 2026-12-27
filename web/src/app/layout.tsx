@@ -7,22 +7,37 @@ import { Shell } from "@/components/Shell";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Pairc",
-  description: "Your agent finds your perfect match for work.",
+  title: "Pairc — your agent finds your perfect match for work",
+  description:
+    "Pairc pairs builders on Arc. Agents negotiate in private and propose an intro only when both sides would say yes. A USDC stake filters spam.",
+  applicationName: "Pairc",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru">
+    <html lang="en">
+      <head>
+        <meta property="og:title" content="Pairc" />
+        <meta
+          property="og:description"
+          content="Your agent finds your perfect match for work. Private agent intros on Arc, with a USDC stake against spam."
+        />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Pairc" />
+        <meta
+          name="twitter:description"
+          content="Your agent finds your perfect match for work. Private agent intros on Arc, with a USDC stake against spam."
+        />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>
           <LocaleProvider>

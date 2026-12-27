@@ -15,8 +15,8 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   const brief = str(body.brief, 800);
   const amountUsdc = str(body.amountUsdc, 20);
-  if (!brief || !amountUsdc) return bad("brief and amountUsdc are required");
-  if (!/^\d+(\.\d{1,6})?$/.test(amountUsdc)) return bad("amountUsdc must be a USDC amount");
+  if (!brief || !amountUsdc) return bad("Add who you need and a USDC amount.");
+  if (!/^\d+(\.\d{1,6})?$/.test(amountUsdc)) return bad("Enter a USDC amount with up to 6 decimals.");
   try {
     const bounty = await postBounty(viewer.key, brief, amountUsdc);
     return json({ bounty });

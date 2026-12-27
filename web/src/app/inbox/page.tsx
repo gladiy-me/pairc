@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "@/components/LocaleProvider";
+import { useCopy } from "@/components/LocaleProvider";
 
 type Item = {
   id: string;
@@ -15,7 +15,7 @@ type Item = {
 };
 
 export default function InboxPage() {
-  const { t, locale } = useLocale();
+  const t = useCopy();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState("");
 
@@ -23,7 +23,7 @@ export default function InboxPage() {
     const res = await fetch("/api/inbox");
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "error");
+      setError(data.error || "Could not load the inbox.");
       return;
     }
     setItems(data.items);
@@ -90,13 +90,7 @@ export default function InboxPage() {
                 {t.revealed} {item.revealedContact}
               </p>
             ) : null}
-            {item.demo && item.myStatus === "accepted" && item.theirStatus === "pending" ? (
-              <p className="mt-2 text-xs text-white/45">
-                {locale === "ru"
-                  ? "Демо-персона не нажимает кнопки сама. Контакт откроется, когда обе стороны в демо-данных уже согласились — для живого профиля вторая сторона должна принять."
-                  : "A demo persona does not click for itself. Contact opens after both sides accept."}
-              </p>
-            ) : null}
+            {item.demo ? <p className="mt-2 text-xs text-white/45">{t.demoNote}</p> : null}
           </article>
         ))}
       </div>

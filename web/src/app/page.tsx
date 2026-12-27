@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
-import { useLocale } from "@/components/LocaleProvider";
+import { useCopy } from "@/components/LocaleProvider";
 
 type Me = {
   viewer: { name: string; simulated: boolean };
@@ -11,7 +11,7 @@ type Me = {
 };
 
 export default function HomePage() {
-  const { t, locale } = useLocale();
+  const t = useCopy();
   const { address } = useAccount();
   const [me, setMe] = useState<Me | null>(null);
   const [message, setMessage] = useState("");
@@ -40,18 +40,18 @@ export default function HomePage() {
           });
         }
       })
-      .catch(() => setStatus("error"));
+      .catch(() => setStatus("Could not load your profile."));
   }, []);
 
   async function sendChat() {
     const res = await fetch("/api/agent/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, locale }),
+      body: JSON.stringify({ message }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatus(data.error || "error");
+      setStatus(data.error || "Could not read that note.");
       return;
     }
     setReply(data.reply);
@@ -68,18 +68,14 @@ export default function HomePage() {
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...form, locale, wallet: address ?? "" }),
+      body: JSON.stringify({ ...form, wallet: address ?? "" }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatus(data.error || "error");
+      setStatus(data.error || "Could not save the profile.");
       return;
     }
-    setStatus(
-      locale === "ru"
-        ? `Профиль сохранён. Новых предложений: ${data.proposalsCreated}.`
-        : `Profile saved. New proposals: ${data.proposalsCreated}.`,
-    );
+    setStatus(`${t.saved} ${t.proposals}: ${data.proposalsCreated}.`);
   }
 
   return (

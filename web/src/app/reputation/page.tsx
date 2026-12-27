@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "@/components/LocaleProvider";
+import { useCopy } from "@/components/LocaleProvider";
 
 type Row = {
   accepted: number;
@@ -12,7 +12,7 @@ type Row = {
 };
 
 export default function ReputationPage() {
-  const { t } = useLocale();
+  const t = useCopy();
   const [items, setItems] = useState<Row[]>([]);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function ReputationPage() {
               <p className="mt-2 text-sm text-white/70">{row.profile.offer}</p>
               <p className="mt-3 text-2xl font-semibold">{rate}%</p>
               <p className="text-xs text-white/50">
-                {row.accepted} {t.accepted} · {row.declined} {t.declined} · {row.spam} {t.spamN} · {row.uniqueCounterparties} uniq
+                {row.accepted} {t.accepted} · {row.declined} {t.declined} · {row.spam} {t.spamN} · {row.uniqueCounterparties} {t.unique}
               </p>
             </article>
           );

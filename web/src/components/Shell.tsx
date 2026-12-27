@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
-import { useLocale } from "./LocaleProvider";
+import { useCopy } from "./LocaleProvider";
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, toggle, locale } = useLocale();
+  const t = useCopy();
   const pathname = usePathname();
   const { address, isConnected } = useAccount();
   const { connect, connectors, isPending } = useConnect();
@@ -50,34 +50,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          {isConnected ? (
             <button
               type="button"
-              onClick={toggle}
-              className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80"
-              aria-label="language"
+              onClick={() => disconnect()}
+              className="rounded-full bg-[#3d8bfd] px-3 py-1.5 text-xs font-medium text-white"
             >
-              {locale === "ru" ? "EN" : "RU"}
+              {address?.slice(0, 6)}…{address?.slice(-4)}
             </button>
-            {isConnected ? (
-              <button
-                type="button"
-                onClick={() => disconnect()}
-                className="rounded-full bg-[#3d8bfd] px-3 py-1.5 text-xs font-medium text-white"
-              >
-                {address?.slice(0, 6)}…{address?.slice(-4)}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={onConnect}
-                className="rounded-full bg-[#3d8bfd] px-3 py-1.5 text-xs font-medium text-white"
-              >
-                {t.connect}
-              </button>
-            )}
-          </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={onConnect}
+              className="rounded-full bg-[#3d8bfd] px-3 py-1.5 text-xs font-medium text-white"
+            >
+              {t.connect}
+            </button>
+          )}
         </div>
         <nav className="mx-auto flex max-w-5xl flex-wrap gap-1 px-4 pb-3 md:hidden">
           {links.map(([href, label]) => (

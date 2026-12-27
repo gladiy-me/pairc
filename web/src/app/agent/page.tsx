@@ -1,9 +1,9 @@
 "use client";
 
-import { useLocale } from "@/components/LocaleProvider";
+import { useCopy } from "@/components/LocaleProvider";
 
 export default function AgentPage() {
-  const { t, locale } = useLocale();
+  const t = useCopy();
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-semibold">{t.agentTitle}</h1>
@@ -13,11 +13,7 @@ export default function AgentPage() {
 npm install
 PAIRC_API_URL=http://127.0.0.1:3000 npm start`}
       </pre>
-      <p className="text-sm text-white/55">
-        {locale === "ru"
-          ? "Сервер говорит по MCP через stdio. Профиль и переговоры остаются в приложении Pairc; ассистент только вызывает инструменты."
-          : "The server speaks MCP over stdio. Profiles and negotiation stay in the Pairc app; the assistant only calls tools."}
-      </p>
+      <p className="text-sm text-white/55">{t.agentNote}</p>
     </div>
   );
 }

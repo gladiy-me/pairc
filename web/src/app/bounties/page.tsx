@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "@/components/LocaleProvider";
+import { useCopy } from "@/components/LocaleProvider";
 
 type Bounty = {
   id: string;
@@ -13,7 +13,7 @@ type Bounty = {
 };
 
 export default function BountiesPage() {
-  const { t } = useLocale();
+  const t = useCopy();
   const [items, setItems] = useState<Bounty[]>([]);
   const [brief, setBrief] = useState("");
   const [amount, setAmount] = useState("25");
@@ -23,7 +23,7 @@ export default function BountiesPage() {
     const res = await fetch("/api/bounties");
     const data = await res.json();
     if (res.ok) setItems(data.items);
-    else setError(data.error || "error");
+    else setError(data.error || "Could not load bounties.");
   }
 
   useEffect(() => {

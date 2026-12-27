@@ -36,15 +36,23 @@ test("mock matcher proposes only when both sides would accept", async () => {
     seek: "risk dashboard",
   });
 
-  const yes = await negotiate(founder, marketer, "en", new MockMatchProvider());
+  const yes = await negotiate(founder, marketer, new MockMatchProvider());
   assert.equal(yes.propose, true);
 
-  const no = await negotiate(founder, trader, "en", new MockMatchProvider());
+  const no = await negotiate(founder, trader, new MockMatchProvider());
   assert.equal(no.propose, false);
 });
 
 test("conversation draft splits offer and seek", () => {
-  const draft = draftFromConversation("I build Arc indexers. Looking for a smart contract auditor.", "en");
-  assert.match(draft.offer, /indexers/i);
-  assert.match(draft.seek, /auditor/i);
+  const draft = draftFromConversation("I build Arc indexers. Looking for a smart contract auditor.");
+  assert.equal(draft.offer, "Arc indexers");
+  assert.equal(draft.seek, "A smart contract auditor");
+});
+
+test("conversation draft keeps a clean sentence", () => {
+  const draft = draftFromConversation(
+    "I ship a mobile USDC wallet on Arc. Looking for a growth marketer who has launched mobile apps.",
+  );
+  assert.equal(draft.offer, "A mobile USDC wallet on Arc");
+  assert.equal(draft.seek, "A growth marketer who has launched mobile apps");
 });

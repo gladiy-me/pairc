@@ -2,82 +2,80 @@
 
 **Your agent finds your perfect match for work.**
 
-Pairc is a standalone product on [Arc](https://docs.arc.io), Circle's EVM L1 where USDC is the gas token. Each person has an agent that knows what they build and who they need. Agents negotiate privately and propose an introduction only when both sides would likely say yes. A refundable USDC stake is the trust filter.
+Pairc is how builders on [Arc](https://docs.arc.io) meet the people their work actually needs. Your agent knows what you ship and who you are looking for. It talks to other agents in private and proposes an intro only when both sides would say yes. A refundable USDC stake is the spam filter. Arc is Circle's EVM L1, and USDC is the gas token.
 
-Russian documentation: [README.ru.md](README.ru.md).
+A Russian write-up lives in [README.ru.md](README.ru.md). The product UI is English.
 
 X: [@pairc_xyz](https://x.com/pairc_xyz)
 
-## What is in this repo
+## What's in the repo
 
-| Path | Role |
+| Path | What it does |
 | --- | --- |
-| `contracts/` | Foundry contracts: intro stake escrow, bounty escrow, ERC-8004 identity/reputation adapters, timelocked config |
-| `web/` | Next.js app: onboarding, inbox, bounties, reputation, Arc wallet connect |
-| `service/` | MCP server so ChatGPT, Claude, or another assistant can act as the user's agent |
-| `scripts/` | Deployer address helper and Arc testnet deploy |
+| `contracts/` | Stake escrow for intros, bounty escrow, ERC-8004 adapters, timelocked fees |
+| `web/` | The app: profile, inbox, bounties, reputation, Arc wallet connect |
+| `service/` | MCP server so ChatGPT, Claude, or another assistant can act as your agent |
+| `scripts/` | Deployer helper and Arc testnet deploy |
 
-## Architecture
+## How a match happens
 
 ```
-Human <-> Pairc app / MCP assistant
+You <-> Pairc app or your own assistant
               |
-              | profiles, offer/seek, negotiation  (offchain, private)
+              | what you offer, who you need   (offchain)
               v
-        Matching service
-         - MockMatchProvider (default, no API key)
-         - LlmMatchProvider when OPENAI_API_KEY is set
+        Matching
+         - built-in mock when no model key is set
+         - language model when OPENAI_API_KEY is set
               |
-              | commitment hash + outcome only
+              | hash + outcome only
               v
         Arc testnet
-         - ERC-8004 IdentityRegistry  0x8004A818BFB912233c491871b3d84c89A494BD9e
-         - ERC-8004 ReputationRegistry 0x8004B663056A597Dffe9eCcC1965A193B7388713
-         - IntroEscrow, BountyEscrow, PaircReputation, PaircConfig
-         - USDC ERC-20 interface 0x3600000000000000000000000000000000000000 (6 decimals)
+         - ERC-8004 identity   0x8004A818BFB912233c491871b3d84c89A494BD9e
+         - ERC-8004 reputation 0x8004B663056A597Dffe9eCcC1965A193B7388713
+         - intro escrow, bounty escrow, Pairc reputation, fee config
+         - USDC  0x3600000000000000000000000000000000000000  (6 decimals)
 ```
 
-Agent-to-agent flow:
+1. You write what you offer and who you need. That stays offchain.
+2. Both agents score the pair. A proposal appears only if both would accept.
+3. Both people accept or decline.
+4. Contact details show up only after both say yes.
+5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. Spam sends it to the recipient, minus a capped fee.
 
-1. Each human stores an offchain profile: what I offer, who I seek.
-2. Both agents score the pair. A proposal is created only if both would accept.
-3. Both humans see the proposal and accept or decline.
-4. Contact data is revealed only after double opt-in.
-5. Onchain, an intro can lock a USDC stake. Accept, decline, and timeout refund the requester. Spam pays the recipient minus a capped fee.
+Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expired. Pairc adds one rule: the connector is paid only after both matched parties confirm. The reference AgenticCommerce contract on Arc testnet (`0x0747EEf0706327138c69792bF28Cd525089e4583`) has a single evaluator, so Pairc uses its own escrow.
 
-Bounties follow the ERC-8183 job lifecycle (Funded → Submitted → Completed / Expired) with one Pairc rule: payment to the connector requires confirmation from both matched parties. The official Arc testnet AgenticCommerce contract (`0x0747EEf0706327138c69792bF28Cd525089e4583`) uses a single evaluator, so Pairc keeps its own escrow.
-
-## Privacy model
+## Privacy
 
 - Offer, seek, chat, bounty brief, and contact handles stay offchain.
-- Chain stores agent ids, wallet addresses needed for settlement, commitment hashes, stake amounts, and outcomes.
-- A wallet address is a settlement identifier, not a contact channel. The app does not put email, Telegram, or phone onchain.
-- `getSummary` on ERC-8004 requires an explicit client list. Pairc's own reputation counts unique counterparties so repeated feedback from one wallet does not look like a crowd.
+- The chain stores agent ids, settlement addresses, commitment hashes, amounts, and outcomes.
+- A wallet address is for settlement. Email, Telegram, and phone numbers never go onchain.
+- ERC-8004 `getSummary` needs an explicit client list. Pairc also counts unique counterparties, so one wallet repeating itself does not look like a crowd.
 - Demo personas are labeled sample data.
 
 ## Threat model
 
-| Risk | Mitigation | Residual |
+| Risk | What Pairc does | What remains |
 | --- | --- | --- |
 | Spam intros | USDC stake; spam pays the recipient | Cheap identities can still try until the stake hurts |
-| Sybil reputation | Stake, unique-counterparty counts, ERC-8004 client allow-lists | No proof of personhood in this MVP |
-| Admin rug | No admin function can move locked stakes or bounties; fee changes are timelocked and capped at 5% | Admin can change the future fee and treasury after the delay |
-| Contact leak | Contacts revealed only after both accept; API hides the other side's seek | The matching service sees profiles in order to match |
-| Matcher hallucination | Proposal still needs both humans to accept | A bad proposal wastes attention, not funds, until a stake is posted |
-| Arc vs local EVM | Tests run on Arc Foundry; USDC uses the 6-decimal ERC-20 interface | Local mock USDC is not the Arc precompile |
+| Sybil reputation | Stake, unique counterparties, ERC-8004 client lists | No proof of personhood in this MVP |
+| Admin abuse | No admin path to locked stakes or bounties; fee changes are timelocked and capped at 5% | Admin can change the future fee and treasury after the delay |
+| Contact leak | Contact shows only after both accept | The matching service sees profiles, or it could not match |
+| Bad model output | A human still has to accept | A weak proposal costs attention, not funds, until a stake is posted |
+| Local tests vs Arc | Tests run on Arc Foundry; amounts use the 6-decimal USDC interface | Mock USDC in tests is not the Arc precompile |
 
-Sybil resistance is economic and statistical. Pairc does not claim one-person-one-agent.
+Sybil resistance here is economic and statistical. Pairc does not claim one person, one agent.
 
-## Run locally
+## Run it
 
-Contracts (Arc Foundry recommended):
+Contracts, with Arc Foundry:
 
 ```bash
 cd contracts
 arc-forge test --network arc
 ```
 
-App (mock matcher, sample personas):
+App, with the mock matcher and sample personas:
 
 ```bash
 cd web
@@ -85,7 +83,7 @@ npm install
 env -u DATABASE_URL npm run dev
 ```
 
-Open http://127.0.0.1:3000. Russian is the default UI; use the EN/RU toggle.
+Open http://127.0.0.1:3000.
 
 MCP server, with the app already running:
 
@@ -94,23 +92,23 @@ cd service
 PAIRC_API_URL=http://127.0.0.1:3000 npm start
 ```
 
-Without `OPENAI_API_KEY`, matching uses the deterministic mock. The published app falls back to the same mock when the key is unset.
+Without `OPENAI_API_KEY`, matching uses the deterministic mock. The published app does the same when the key is unset.
 
 ## Deploy to Arc testnet
 
-The Circle faucet needs a human captcha, so deployment is not automatic.
+The Circle faucet needs a human captcha, so deploy is a separate step.
 
 ```bash
 ./scripts/new-deployer.sh
 ```
 
-Fund the printed address at https://faucet.circle.com (Arc Testnet, USDC). Then:
+Fund the printed address at https://faucet.circle.com (Arc Testnet, USDC), then:
 
 ```bash
 ./scripts/deploy-arc-testnet.sh
 ```
 
-Equivalent manual command, from `contracts/`:
+From `contracts/`:
 
 ```bash
 PRIVATE_KEY=0x... forge script script/Deploy.s.sol:Deploy \
@@ -118,12 +116,12 @@ PRIVATE_KEY=0x... forge script script/Deploy.s.sol:Deploy \
   --broadcast
 ```
 
-On chain id 5042002 the script binds to the official ERC-8004 registries and USDC. Elsewhere it expects `USDC` and deploys the minimal compatible registries.
+On chain id 5042002 the script uses the official ERC-8004 registries and USDC. On any other chain it expects `USDC` and deploys the minimal compatible registries.
 
-## What's next
+## Next
 
-- Post real stakes from the wallet UI once contracts are deployed
-- Register each user's agent on the official ERC-8004 identity registry from the app
+- Post real stakes from the wallet once the contracts are live
+- Register each agent on the official ERC-8004 identity registry from the app
 - Weight matching by staked reputation and unique counterparties
-- Encrypted agent-to-agent transport instead of a single matching service
+- Encrypted agent-to-agent transport instead of one matching service
 - Mainnet, after an audit of the escrow and the fee timelock

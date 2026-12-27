@@ -24,7 +24,7 @@ const tools = [
         offer: { type: "string" },
         seek: { type: "string" },
         contact: { type: "string" },
-        locale: { type: "string", enum: ["ru", "en"] },
+        locale: { type: "string", enum: ["en"] },
       },
       required: ["displayName", "offer", "seek"],
     },

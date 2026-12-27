@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { negotiate } from "./match";
-import { DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
+import { DEMO_BOUNTY_BRIEF, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
 
 type ProfileRow = {
@@ -43,7 +43,7 @@ function mapProfile(row: ProfileRow): Profile {
     contact: row.contact,
     wallet: row.wallet,
     agentId: row.agent_id,
-    locale: row.locale === "en" ? "en" : "ru",
+    locale: "en",
     demo: Boolean(row.demo),
   };
 }
@@ -79,15 +79,19 @@ export async function ensureSeed(): Promise<void> {
 }
 
 async function seedOnce(): Promise<void> {
-  const existing = await sql<{ n: string }>("select count(*)::text as n from profiles where demo = true");
-  if (Number(existing[0]?.n ?? 0) > 0) return;
-
   for (const p of DEMO_PROFILES) {
     await sql(
       `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true)
-       on conflict (id) do nothing`,
-      [p.id, p.ownerKey, p.displayName, p.role, p.offer, p.seek, p.contact, p.wallet, p.agentId, p.locale],
+       on conflict (id) do update set
+         display_name = excluded.display_name,
+         role = excluded.role,
+         offer = excluded.offer,
+         seek = excluded.seek,
+         contact = excluded.contact,
+         locale = 'en',
+         updated_at = now()`,
+      [p.id, p.ownerKey, p.displayName, p.role, p.offer, p.seek, p.contact, p.wallet, p.agentId, "en"],
     );
   }
   for (const r of DEMO_REPUTATION) {
@@ -102,16 +106,42 @@ async function seedOnce(): Promise<void> {
   await sql(
     `insert into bounties (id, owner_key, poster_profile, brief, need_commitment, amount_usdc, status, demo)
      values ($1,$2,$3,$4,$5,$6,'open',true)
-     on conflict (id) do nothing`,
+     on conflict (id) do update set brief = excluded.brief`,
     [
       "demo:bounty-audit",
       "demo:noah",
       "demo:noah",
-      "Need a smart contract auditor for an Arc USDC indexer before launch.",
+      DEMO_BOUNTY_BRIEF,
       commitmentFor(["bounty", "noah", "auditor"]),
       "250",
     ],
   );
+
+  // Older local proposals may still carry the previous English rationale wording.
+  const stale = await sql<ProposalRow & { name_a: string; name_b: string }>(
+    `select p.*, a.display_name as name_a, b.display_name as name_b
+     from proposals p
+     join profiles a on a.id = p.profile_a
+     join profiles b on b.id = p.profile_b
+     where p.rationale_a like 'Your agent sees%' or p.rationale_a like 'Weak overlap%'
+        or p.rationale_b like 'Your agent sees%' or p.rationale_b like 'Weak overlap%'`,
+  );
+  for (const row of stale) {
+    const fitA = row.rationale_a.startsWith("Your agent sees a fit") || row.rationale_a.startsWith("Fit with");
+    const fitB = row.rationale_b.startsWith("Your agent sees a fit") || row.rationale_b.startsWith("Fit with");
+    await sql(
+      `update proposals set rationale_a = $2, rationale_b = $3 where id = $1`,
+      [
+        row.id,
+        fitA
+          ? `Fit with ${row.name_b}: what they offer lines up with who you need.`
+          : `Not enough overlap with ${row.name_b} to propose an intro.`,
+        fitB
+          ? `Fit with ${row.name_a}: what they offer lines up with who you need.`
+          : `Not enough overlap with ${row.name_a} to propose an intro.`,
+      ],
+    );
+  }
 }
 
 export async function getProfileByOwner(ownerKey: string): Promise<Profile | null> {
@@ -182,7 +212,7 @@ export async function upsertProfile(
   return saved;
 }
 
-export async function runMatching(ownerKey: string, locale: Locale): Promise<Proposal[]> {
+export async function runMatching(ownerKey: string): Promise<Proposal[]> {
   const me = await getProfileByOwner(ownerKey);
   if (!me) return [];
   const others = (await listProfiles()).filter((p) => p.id !== me.id);
@@ -196,7 +226,7 @@ export async function runMatching(ownerKey: string, locale: Locale): Promise<Pro
     );
     if (existing[0]) continue;
 
-    const result = await negotiate(me, other, locale);
+    const result = await negotiate(me, other);
     if (!result.propose) continue;
 
     const id = randomUUID();

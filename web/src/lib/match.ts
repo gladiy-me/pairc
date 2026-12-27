@@ -2,19 +2,18 @@ import type { MatchScore, Profile } from "./types";
 
 export interface MatchProvider {
   readonly name: string;
-  score(self: Profile, other: Profile, locale: "ru" | "en"): Promise<MatchScore>;
+  score(self: Profile, other: Profile): Promise<MatchScore>;
 }
 
 const STOP = new Set([
   "the", "and", "for", "with", "that", "this", "from", "your", "you", "are", "was",
-  "a", "an", "to", "of", "in", "on", "or", "my", "me", "i",
-  "и", "в", "на", "для", "что", "как", "это", "или", "по", "из", "не", "я", "мне", "мой", "моя",
+  "a", "an", "to", "of", "in", "on", "or", "my", "me", "i", "who", "has",
 ]);
 
 export function tokens(text: string): string[] {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9а-яё\s-]/gi, " ")
+    .replace(/[^a-z0-9\s-]/gi, " ")
     .split(/\s+/)
     .map((t) => t.trim())
     .filter((t) => t.length > 2 && !STOP.has(t));
@@ -30,20 +29,15 @@ function overlap(a: string[], b: string[]): string[] {
 export class MockMatchProvider implements MatchProvider {
   readonly name = "mock";
 
-  async score(self: Profile, other: Profile, locale: "ru" | "en"): Promise<MatchScore> {
+  async score(self: Profile, other: Profile): Promise<MatchScore> {
     const seekHit = overlap(tokens(self.seek), tokens(other.offer));
     const offerHit = overlap(tokens(self.offer), tokens(other.seek));
     const raw = seekHit.length * 28 + offerHit.length * 12;
     const score = Math.max(0, Math.min(100, raw));
     const wouldAccept = seekHit.length >= 2 && score >= 28;
-    const rationale =
-      locale === "ru"
-        ? wouldAccept
-          ? `Агент видит пересечение: вы ищете «${seekHit.slice(0, 4).join(", ")}», а ${other.displayName} это предлагает.`
-          : `Слабое пересечение с профилем ${other.displayName}: агент не стал бы предлагать знакомство.`
-        : wouldAccept
-          ? `Your agent sees overlap: you seek “${seekHit.slice(0, 4).join(", ")}”, and ${other.displayName} offers that.`
-          : `Weak overlap with ${other.displayName}: the agent would not propose an intro.`;
+    const rationale = wouldAccept
+      ? `Fit with ${other.displayName}: what they offer lines up with who you need.`
+      : `Not enough overlap with ${other.displayName} to propose an intro.`;
     return { score, rationale, wouldAccept };
   }
 }
@@ -63,9 +57,8 @@ export class LlmMatchProvider implements MatchProvider {
     private readonly model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
   ) {}
 
-  async score(self: Profile, other: Profile, locale: "ru" | "en"): Promise<MatchScore> {
-    if (!this.apiKey) return this.fallback.score(self, other, locale);
-    const lang = locale === "ru" ? "Russian" : "English";
+  async score(self: Profile, other: Profile): Promise<MatchScore> {
+    if (!this.apiKey) return this.fallback.score(self, other);
     const prompt = [
       `You are ${self.displayName}'s agent on Pairc. Decide if your human would accept an intro.`,
       `Your human offers: ${self.offer}`,
@@ -73,7 +66,7 @@ export class LlmMatchProvider implements MatchProvider {
       `The other person is ${other.displayName} (${other.role}).`,
       `They offer: ${other.offer}`,
       `They seek: ${other.seek}`,
-      `Reply with JSON only: {"score":0-100,"wouldAccept":boolean,"rationale":"one sentence in ${lang}"}.`,
+      `Reply with JSON only: {"score":0-100,"wouldAccept":boolean,"rationale":"one sentence in English"}.`,
       "Do not include emails, phone numbers, or other contact data.",
     ].join("\n");
 
@@ -90,7 +83,7 @@ export class LlmMatchProvider implements MatchProvider {
           messages: [{ role: "user", content: prompt }],
         }),
       });
-      if (!res.ok) return this.fallback.score(self, other, locale);
+      if (!res.ok) return this.fallback.score(self, other);
       const data = (await res.json()) as ChatResponse;
       const content = data.choices?.[0]?.message?.content ?? "";
       const parsed = JSON.parse(content.replace(/^```json\s*|\s*```$/g, "")) as Partial<MatchScore>;
@@ -101,7 +94,7 @@ export class LlmMatchProvider implements MatchProvider {
         rationale: String(parsed.rationale || "").slice(0, 400),
       };
     } catch {
-      return this.fallback.score(self, other, locale);
+      return this.fallback.score(self, other);
     }
   }
 }
@@ -115,32 +108,33 @@ export function getMatchProvider(): MatchProvider {
 export async function negotiate(
   a: Profile,
   b: Profile,
-  locale: "ru" | "en",
   provider: MatchProvider = getMatchProvider(),
 ): Promise<{ scoreA: MatchScore; scoreB: MatchScore; propose: boolean }> {
-  const [scoreA, scoreB] = await Promise.all([
-    provider.score(a, b, locale),
-    provider.score(b, a, locale),
-  ]);
+  const [scoreA, scoreB] = await Promise.all([provider.score(a, b), provider.score(b, a)]);
   return { scoreA, scoreB, propose: scoreA.wouldAccept && scoreB.wouldAccept };
 }
 
 /// Pull a rough offer/seek pair out of a free-form onboarding message.
-export function draftFromConversation(text: string, locale: "ru" | "en"): { offer: string; seek: string; role: string } {
+function cleanPhrase(text: string): string {
+  const trimmed = text.trim().replace(/^[,.\s]+/, "").replace(/[.?!]+$/g, "").trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+export function draftFromConversation(text: string): { offer: string; seek: string; role: string } {
   const clean = text.trim().slice(0, 1200);
-  const seekSplit = locale === "ru"
-    ? clean.split(/ищу|нужен|нужна|нужно|хочу найти/i)
-    : clean.split(/looking for|i need|seeking|want to find/i);
+  const seekSplit = clean.split(/looking for|i need|seeking|want to find|who i need/i);
   if (seekSplit.length > 1) {
+    const offer = cleanPhrase(seekSplit[0].replace(/^(i am|i'm|i ship|i build)\s+/i, "")) || cleanPhrase(clean);
     return {
-      offer: seekSplit[0].replace(/^(я|i am|i'm)\s+/i, "").trim() || clean,
-      seek: seekSplit.slice(1).join(" ").trim(),
-      role: locale === "ru" ? "участник Arc" : "Arc builder",
+      offer,
+      seek: cleanPhrase(seekSplit.slice(1).join(" ")),
+      role: "Arc builder",
     };
   }
   return {
-    offer: clean,
-    seek: locale === "ru" ? "люди, которым полезно то, что я делаю" : "people who need what I build",
-    role: locale === "ru" ? "участник Arc" : "Arc builder",
+    offer: cleanPhrase(clean),
+    seek: "People who need what I build",
+    role: "Arc builder",
   };
 }

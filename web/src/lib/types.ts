@@ -1,4 +1,4 @@
-export type Locale = "ru" | "en";
+export type Locale = "en";
 
 export type Profile = {
   id: string;

@@ -16,6 +16,10 @@ type Item = {
   myRationale: string;
   revealedContact: string | null;
   commitment: string;
+  agentAccepted: boolean;
+  overrodeAgent: boolean;
+  disputeStatus: "" | "open" | "upheld" | "overturned";
+  canDispute: boolean;
   other: { displayName: string; role: string; offer: string; demo: boolean };
 };
 
@@ -44,9 +48,18 @@ export default function InboxPage() {
 
   const visible = useMemo(() => {
     const list = items ?? [];
-    if (filter === "proposed") return list.filter((item) => item.myStatus === "pending");
+    if (filter === "proposed") {
+      return list.filter((item) => item.myStatus === "pending" || item.canDispute || item.disputeStatus === "open");
+    }
     if (filter === "mutual") return list.filter((item) => item.myStatus === "accepted" && item.theirStatus === "accepted");
-    return list.filter((item) => item.myStatus === "declined" || item.myStatus === "spam" || (item.myStatus === "accepted" && item.theirStatus !== "accepted"));
+    return list.filter(
+      (item) =>
+        item.myStatus === "declined" ||
+        item.myStatus === "spam" ||
+        item.theirStatus === "spam" ||
+        item.disputeStatus !== "" ||
+        (item.myStatus === "accepted" && item.theirStatus !== "accepted"),
+    );
   }, [items, filter]);
 
   const current = visible.find((item) => item.id === selected) ?? visible[0] ?? null;
@@ -83,8 +96,19 @@ export default function InboxPage() {
     await load();
   }
 
+  async function dispute(proposalId: string) {
+    await fetch("/api/inbox/dispute", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ proposalId }),
+    });
+    await load();
+  }
+
   const counts = {
-    proposed: (items ?? []).filter((item) => item.myStatus === "pending").length,
+    proposed: (items ?? []).filter(
+      (item) => item.myStatus === "pending" || item.canDispute || item.disputeStatus === "open",
+    ).length,
     mutual: (items ?? []).filter((item) => item.myStatus === "accepted" && item.theirStatus === "accepted").length,
   };
 
@@ -151,7 +175,13 @@ export default function InboxPage() {
                   ) : null}
                 </span>
                 <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{item.other.role}</span>
-                <span className="mt-1 block text-[13px] leading-[1.4] text-ink-secondary">{item.myRationale}</span>
+                <span className="mt-1 block text-[13px] leading-[1.4] text-ink-secondary">
+                  {item.disputeStatus === "open"
+                    ? "Dispute filed. The held slash stays in escrow."
+                    : item.canDispute
+                      ? "Marked spam. You can dispute this slash."
+                      : item.myRationale}
+                </span>
                 <span className="mt-2 block text-[12px] font-medium text-brand md:hidden">Open intro</span>
               </span>
               <span className="flex flex-col items-end gap-2">
@@ -168,6 +198,7 @@ export default function InboxPage() {
               item={current}
               onBack={() => setMobileDetail(false)}
               onDecide={decide}
+              onDispute={dispute}
             />
           ) : (
             <p className="text-[15px] text-ink-secondary">Select an intro to review it.</p>
@@ -182,10 +213,12 @@ function IntroDetail({
   item,
   onBack,
   onDecide,
+  onDispute,
 }: {
   item: Item;
   onBack: () => void;
   onDecide: (id: string, decision: string) => void;
+  onDispute: (id: string) => void;
 }) {
   const score = Math.round((Number(item.scoreA) + Number(item.scoreB)) / 2);
   return (
@@ -224,7 +257,9 @@ function IntroDetail({
           <div>
             <p className="font-mono text-[16px] font-medium tabular text-arc-blue">$10.00 USDC refundable stake</p>
             <p className="mt-1 max-w-md text-[13px] leading-[1.45] text-ink-secondary">
-              The stake returns if you accept, decline, or let the intro time out. Anyone can trigger that timeout refund, and it goes back to the person who posted the stake. A spam mark slashes the stake to the protocol treasury. The recipient is not paid.
+              {item.agentAccepted
+                ? "The stake returns if you accept, decline, or let the intro time out. Your agent already accepted this fit, so a spam mark is recorded as a decline and the stake returns to the sender. The recipient is not paid."
+                : "This sample was marked spam before the recipient agent accepted the fit. Half the stake stays held, the rest returns to the sender, and the sender can dispute the mark. The recipient is not paid."}
             </p>
           </div>
           <p className="font-mono text-[12px] tabular text-ink-muted">
@@ -261,17 +296,57 @@ function IntroDetail({
           </button>
         </div>
       ) : (
-        <p className="mt-6 text-[14px] text-ink-secondary">
-          {item.myStatus === "accepted" ? "Accepted" : item.myStatus === "spam" ? "Marked spam" : "Declined"}
-          {item.myStatus === "accepted" && item.theirStatus !== "accepted" ? " · Waiting on the other side" : ""}
-        </p>
+        <div className="mt-6 space-y-3">
+          <p className="text-[14px] text-ink-secondary">
+            {item.theirStatus === "spam"
+              ? "The other side marked this intro as spam"
+              : item.myStatus === "accepted"
+                ? "Accepted"
+                : item.overrodeAgent
+                  ? "Marked spam · recorded as a decline"
+                  : item.myStatus === "spam"
+                    ? "Marked spam"
+                    : "Declined"}
+            {item.myStatus === "accepted" && item.theirStatus !== "accepted" && item.theirStatus !== "spam"
+              ? " · Waiting on the other side"
+              : ""}
+          </p>
+          {item.overrodeAgent ? (
+            <p className="text-[13px] leading-[1.45] text-ink-secondary">
+              Your agent had already accepted this fit, so the mark returned the stake and did not count as spam.
+            </p>
+          ) : null}
+          {item.theirStatus === "spam" ? (
+            <p className="text-[13px] leading-[1.45] text-ink-secondary">
+              Half of the stake stays held while the dispute window is open. Dispute sends that hold to review. The recipient is not paid.
+            </p>
+          ) : null}
+          {item.canDispute ? (
+            <button
+              type="button"
+              onClick={() => onDispute(item.id)}
+              className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white hover:bg-brand-hover"
+            >
+              Dispute
+            </button>
+          ) : null}
+          {item.disputeStatus === "open" ? (
+            <p className="text-[14px] text-ink-secondary">
+              Dispute filed. The held slash stays in escrow until the validator resolves it.
+            </p>
+          ) : null}
+        </div>
       )}
 
       {item.revealedContact ? (
         <p className="mt-3 text-[14px] text-match-emerald">Both of you said yes. Contact: {item.revealedContact}</p>
       ) : null}
       {item.demo ? (
-        <p className="mt-2 text-[12px] text-ink-muted">Sample personas accept when you do, so the reveal can be shown. A real match still needs both people.</p>
+        <p className="mt-2 text-[12px] text-ink-muted">
+          {item.theirStatus === "spam" || item.disputeStatus !== ""
+            ? "Sample sent intro, labeled so the dispute path is visible. A live slash still settles on the escrow."
+            : "Sample personas accept when you do, so the reveal can be shown. A real match still needs both people."}
+        </p>
       ) : null}
     </article>
   );

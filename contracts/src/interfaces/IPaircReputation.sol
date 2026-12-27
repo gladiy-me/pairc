@@ -11,4 +11,7 @@ enum IntroOutcome {
 
 interface IPaircReputation {
     function record(uint256 agentId, address counterparty, IntroOutcome outcome, bytes32 introCommitment) external;
+
+    /// @notice Negative signal on a recipient whose spam mark was overturned.
+    function recordMarkerFault(uint256 agentId, address counterparty, bytes32 introCommitment) external;
 }

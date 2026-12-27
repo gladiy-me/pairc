@@ -23,7 +23,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     fetch("/api/inbox")
       .then((res) => (res.ok ? res.json() : { items: [] }))
       .then((data: { items?: { myStatus: string }[] }) => {
-        setUnread((data.items ?? []).filter((item) => item.myStatus === "pending").length);
+        setUnread(
+          (data.items ?? []).filter(
+            (item: { myStatus: string; canDispute?: boolean; disputeStatus?: string }) =>
+              item.myStatus === "pending" || item.canDispute || item.disputeStatus === "open",
+          ).length,
+        );
       })
       .catch(() => setUnread(0));
   }, [pathname]);

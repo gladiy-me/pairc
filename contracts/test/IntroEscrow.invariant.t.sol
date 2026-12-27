@@ -25,6 +25,12 @@ contract IntroSolvencyInvariant is StdInvariant, PaircBase {
         } catch {}
     }
 
+    function fit(uint256 idx) external {
+        if (ids.length == 0) return;
+        vm.prank(bob);
+        try intros.acceptAgentFit(ids[idx % ids.length]) {} catch {}
+    }
+
     function accept(uint256 idx) external {
         if (ids.length == 0) return;
         vm.prank(bob);
@@ -35,6 +41,14 @@ contract IntroSolvencyInvariant is StdInvariant, PaircBase {
         if (ids.length == 0) return;
         vm.prank(bob);
         try intros.decline(ids[idx % ids.length]) {} catch {}
+    }
+
+    function finalize(uint256 idx) external {
+        if (ids.length == 0) return;
+        uint256 id = ids[idx % ids.length];
+        uint64 deadline = intros.getIntro(id).disputeDeadline;
+        if (deadline != 0 && block.timestamp < deadline) vm.warp(deadline);
+        try intros.finalizeSpam(id) {} catch {}
     }
 
     function spam(uint256 idx) external {
@@ -56,7 +70,7 @@ contract IntroSolvencyInvariant is StdInvariant, PaircBase {
     }
 
     function invariant_escrowSolvency() public view {
-        assertEq(usdc.balanceOf(address(intros)), intros.lockedStakes() + intros.accruedFees());
+        assertEq(usdc.balanceOf(address(intros)), intros.lockedStakes() + intros.heldSlashes() + intros.accruedFees());
     }
 }
 

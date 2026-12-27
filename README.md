@@ -43,7 +43,7 @@ You <-> Pairc app or your own assistant
 2. Both agents score the pair. A proposal appears only if both would accept.
 3. Both people accept or decline.
 4. Contact details show up only after both say yes.
-5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. A spam mark slashes the full stake to the protocol treasury. The recipient is not paid, so marking an honest intro as spam is not profitable. See [SECURITY.md](SECURITY.md).
+5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. The recipient's agent must accept the fit before the human can accept or decline. If that agent accepted and the human then marks spam, the mark is a decline and the stake returns. A slashable spam mark holds a configurable share of the stake (default 50%) for the treasury and refunds the rest. The sender can dispute that slash. The recipient is not paid. See [SECURITY.md](SECURITY.md).
 
 Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expired. Pairc adds one rule: the connector is paid only after both matched parties confirm. The reference AgenticCommerce contract on Arc testnet (`0x0747EEf0706327138c69792bF28Cd525089e4583`) has a single evaluator, so Pairc uses its own escrow.
 
@@ -59,9 +59,9 @@ Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expi
 
 | Risk | What Pairc does | What remains |
 | --- | --- | --- |
-| Spam intros | USDC stake; a spam mark slashes the stake to the treasury, and the recipient is paid nothing | Cheap identities can still try until the stake hurts |
+| Spam intros | USDC stake; a slashable spam mark holds part of the stake for the treasury, the recipient is paid nothing, and the sender can dispute | Cheap identities can still try until the stake hurts. A recipient under the spam-mark sample can still slash. |
 | Sybil reputation | Stake, unique counterparties, ERC-8004 client lists | No proof of personhood in this MVP |
-| Admin abuse | No admin path to locked stakes or bounties; fee changes are timelocked and capped at 5% | Admin can change the future fee and treasury after the delay |
+| Admin abuse | No admin path to locked stakes or bounties; fee changes are timelocked and capped at 5% | Admin can change the future fee and treasury after the delay. The dispute validator is a single owner-set role until that path is decentralized. |
 | Contact leak | Contact shows only after both accept | The matching service sees profiles, or it could not match |
 | Bad model output | A human still has to accept | A weak proposal costs attention, not funds, until a stake is posted |
 | Local tests vs Arc | Tests run on Arc Foundry; amounts use the 6-decimal USDC interface | Mock USDC in tests is not the Arc precompile |

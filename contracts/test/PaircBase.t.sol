@@ -78,4 +78,9 @@ abstract contract PaircBase is Test {
         vm.prank(requester);
         introId = intros.openIntro(recipient, reqAgent, recAgent, keccak256("proposal"), stake, 1 days);
     }
+
+    function _fit(address recipient, uint256 introId) internal {
+        vm.prank(recipient);
+        intros.acceptAgentFit(introId);
+    }
 }

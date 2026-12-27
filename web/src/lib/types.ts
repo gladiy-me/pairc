@@ -16,6 +16,8 @@ export type Profile = {
 
 export type ProposalStatus = "pending" | "accepted" | "declined" | "spam";
 
+export type DisputeStatus = "" | "open" | "upheld" | "overturned";
+
 export type Proposal = {
   id: string;
   profileA: string;
@@ -28,6 +30,9 @@ export type Proposal = {
   statusA: ProposalStatus;
   statusB: ProposalStatus;
   demo: boolean;
+  agentAccepted: boolean;
+  overrodeAgent: boolean;
+  disputeStatus: DisputeStatus;
 };
 
 export type MatchScore = {

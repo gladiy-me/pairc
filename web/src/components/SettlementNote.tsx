@@ -33,7 +33,7 @@ export function SettlementNote({ kind }: { kind: "intro" | "bounty" }) {
     <p className="mt-2 text-[12px] leading-[1.45] text-ink-muted">
       {kind === "bounty"
         ? "Arc testnet registries are live. Bounty escrow addresses will show here as soon as they are published in config. Until then this screen records the brief and the referral."
-        : "Arc testnet registries are live. Intro escrow addresses will show here as soon as they are published in config. Until then this screen records the same accept, decline, spam, and timeout outcomes."}
+        : "Arc testnet registries are live. Intro escrow addresses will show here as soon as they are published in config. Until then this screen records the same accept, decline, spam, dispute, and timeout outcomes."}
     </p>
   );
 }

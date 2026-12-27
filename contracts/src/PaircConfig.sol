@@ -8,9 +8,19 @@ pragma solidity ^0.8.28;
 ///      fee (capped) and a treasury address, then executing after the delay.
 ///      Escrows snapshot the fee at open time, so a later fee change cannot
 ///      reprice funds already locked.
+///      Anti-grief parameters are owner-set and take effect immediately, but each
+///      value must stay inside a hard bound. The validator role is an MVP
+///      centralization point and is meant to be decentralized later.
 contract PaircConfig {
     uint16 public constant MAX_FEE_BPS = 500; // 5.00% hard cap
     uint16 public constant BPS_DENOMINATOR = 10_000;
+    uint16 public constant MAX_SLASH_BPS = 10_000; // 100% hard cap
+    uint16 public constant MIN_SPAM_RATE_BPS = 500;
+    uint16 public constant MAX_SPAM_RATE_BPS = 10_000;
+    uint16 public constant MIN_SPAM_RATE_SAMPLE = 3;
+    uint16 public constant MAX_SPAM_RATE_SAMPLE = 50;
+    uint64 public constant MIN_DISPUTE_WINDOW = 1 hours;
+    uint64 public constant MAX_DISPUTE_WINDOW = 14 days;
 
     uint256 public immutable timelockDelay;
 
@@ -18,6 +28,17 @@ contract PaircConfig {
     address public pendingAdmin;
     address public treasury;
     uint16 public feeBps;
+
+    /// @notice Share of a slashable stake that is held for the treasury. Default 50%.
+    uint16 public slashBps = 5_000;
+    /// @notice Spam marks stop slashing once they exceed this share of intros received.
+    uint16 public spamRateBps = 3_000;
+    uint16 public spamRateMinSample = 5;
+    uint64 public disputeWindow = 72 hours;
+    uint64 public disputeResolutionWindow = 72 hours;
+    /// @notice MVP dispute resolver. A single owner-set validator. Centralized on purpose until this role is decentralized.
+    address public validator;
+    address public validationRegistry;
 
     struct PendingFee {
         address treasury;
@@ -33,6 +54,11 @@ contract PaircConfig {
     event FeeChangeScheduled(address indexed treasury, uint16 feeBps, uint64 eta);
     event FeeChangeCancelled();
     event FeeChangeExecuted(address indexed treasury, uint16 feeBps);
+    event GriefParamsUpdated(
+        uint16 slashBps, uint16 spamRateBps, uint16 spamRateMinSample, uint64 disputeWindow, uint64 disputeResolutionWindow
+    );
+    event ValidatorUpdated(address indexed validator);
+    event ValidationRegistryUpdated(address indexed validationRegistry);
 
     constructor(address admin_, address treasury_, uint16 feeBps_, uint256 timelockDelay_) {
         if (admin_ == address(0) || treasury_ == address(0)) revert ZeroAddress();
@@ -42,6 +68,43 @@ contract PaircConfig {
         treasury = treasury_;
         feeBps = feeBps_;
         timelockDelay = timelockDelay_;
+        validator = admin_;
+    }
+
+    /// @notice Owner-set anti-grief parameters. Each value must stay inside its hard bound.
+    function setGriefParams(
+        uint16 slashBps_,
+        uint16 spamRateBps_,
+        uint16 spamRateMinSample_,
+        uint64 disputeWindow_,
+        uint64 disputeResolutionWindow_
+    ) external onlyAdmin {
+        if (slashBps_ > MAX_SLASH_BPS) revert SlashTooHigh(slashBps_);
+        if (spamRateBps_ < MIN_SPAM_RATE_BPS || spamRateBps_ > MAX_SPAM_RATE_BPS) revert BadSpamRate(spamRateBps_);
+        if (spamRateMinSample_ < MIN_SPAM_RATE_SAMPLE || spamRateMinSample_ > MAX_SPAM_RATE_SAMPLE) {
+            revert BadSpamSample(spamRateMinSample_);
+        }
+        if (
+            disputeWindow_ < MIN_DISPUTE_WINDOW || disputeWindow_ > MAX_DISPUTE_WINDOW
+                || disputeResolutionWindow_ < MIN_DISPUTE_WINDOW || disputeResolutionWindow_ > MAX_DISPUTE_WINDOW
+        ) revert BadDisputeWindow();
+        slashBps = slashBps_;
+        spamRateBps = spamRateBps_;
+        spamRateMinSample = spamRateMinSample_;
+        disputeWindow = disputeWindow_;
+        disputeResolutionWindow = disputeResolutionWindow_;
+        emit GriefParamsUpdated(slashBps_, spamRateBps_, spamRateMinSample_, disputeWindow_, disputeResolutionWindow_);
+    }
+
+    function setValidator(address validator_) external onlyAdmin {
+        if (validator_ == address(0)) revert ZeroAddress();
+        validator = validator_;
+        emit ValidatorUpdated(validator_);
+    }
+
+    function setValidationRegistry(address validationRegistry_) external onlyAdmin {
+        validationRegistry = validationRegistry_;
+        emit ValidationRegistryUpdated(validationRegistry_);
     }
 
     modifier onlyAdmin() {
@@ -96,4 +159,8 @@ contract PaircConfig {
     error NotPendingAdmin();
     error NoPendingChange();
     error TimelockPending(uint64 eta);
+    error SlashTooHigh(uint16 slashBps);
+    error BadSpamRate(uint16 spamRateBps);
+    error BadSpamSample(uint16 sample);
+    error BadDisputeWindow();
 }

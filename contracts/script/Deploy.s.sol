@@ -66,6 +66,11 @@ contract Deploy is Script {
         IntroEscrow introEscrow = new IntroEscrow(usdc, identity, address(reputation), address(config));
         BountyEscrow bountyEscrow = new BountyEscrow(usdc, address(config));
         reputation.setRecorder(address(introEscrow));
+        if (block.chainid == ARC_TESTNET && admin == deployer) {
+            // Dispute reads stay compatible with the official Validation Registry.
+            // The validator role itself remains the deployer until it is decentralized.
+            config.setValidationRegistry(ARC_VALIDATION);
+        }
 
         vm.stopBroadcast();
 

@@ -14,6 +14,7 @@ contract IntroEscrowTest is PaircBase {
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
         assertEq(usdc.balanceOf(address(intros)), STAKE);
 
+        _fit(bob, id);
         vm.prank(bob);
         intros.accept(id);
 
@@ -35,6 +36,7 @@ contract IntroEscrowTest is PaircBase {
 
     function test_declineRefundsAndCountsAsRejected() public {
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, id);
         vm.prank(bob);
         intros.decline(id);
 
@@ -48,30 +50,35 @@ contract IntroEscrowTest is PaircBase {
         uint256 bobBefore = usdc.balanceOf(bob);
         uint256 aliceBefore = usdc.balanceOf(alice);
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        uint256 slash = STAKE / 2;
 
         vm.prank(bob);
         intros.markSpam(id);
 
         assertEq(usdc.balanceOf(bob), bobBefore);
-        assertEq(usdc.balanceOf(alice), aliceBefore - STAKE);
-        assertEq(intros.accruedFees(), STAKE);
+        assertEq(usdc.balanceOf(alice), aliceBefore - slash);
+        assertEq(intros.heldSlashes(), slash);
+        assertEq(intros.accruedFees(), 0);
         assertEq(intros.lockedStakes(), 0);
-        assertEq(usdc.balanceOf(address(intros)), STAKE);
+        assertEq(usdc.balanceOf(address(intros)), slash);
+
+        vm.warp(block.timestamp + config.disputeWindow());
+        intros.finalizeSpam(id);
 
         (,, uint64 spam,,) = reputation.scores(aliceAgent);
         assertEq(spam, 1);
 
         intros.claimFees();
-        assertEq(usdc.balanceOf(treasury), STAKE);
+        assertEq(usdc.balanceOf(treasury), slash);
         assertEq(usdc.balanceOf(bob), bobBefore);
         assertEq(usdc.balanceOf(address(intros)), 0);
     }
 
-    function test_spamSlashEmitsFullStake() public {
+    function test_spamSlashEmitsPartialStake() public {
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
         vm.prank(bob);
         vm.expectEmit(true, false, false, true);
-        emit IntroEscrow.IntroMarkedSpam(id, STAKE);
+        emit IntroEscrow.IntroMarkedSpam(id, STAKE / 2, STAKE / 2);
         intros.markSpam(id);
     }
 
@@ -93,6 +100,7 @@ contract IntroEscrowTest is PaircBase {
         vm.prank(alice);
         vm.expectRevert(IntroEscrow.NotRecipient.selector);
         intros.accept(id);
+        _fit(bob, id);
         vm.prank(carol);
         vm.expectRevert(IntroEscrow.NotRecipient.selector);
         intros.markSpam(id);
@@ -100,6 +108,7 @@ contract IntroEscrowTest is PaircBase {
 
     function test_cannotResolveAfterExpiry() public {
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, id);
         vm.warp(block.timestamp + 1 days);
         vm.prank(bob);
         vm.expectRevert(IntroEscrow.IntroExpiredError.selector);
@@ -132,6 +141,7 @@ contract IntroEscrowTest is PaircBase {
         // aliceAgent is 0 from setUp's first register.
         assertEq(aliceAgent, 0);
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, id);
         vm.prank(bob);
         intros.accept(id);
         assertEq(uint8(intros.getIntro(id).status), uint8(IntroEscrow.Status.Accepted));
@@ -172,6 +182,7 @@ contract IntroEscrowTest is PaircBase {
 
     function test_cannotResolveTwice() public {
         uint256 id = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, id);
         vm.prank(bob);
         intros.accept(id);
         vm.prank(bob);
@@ -181,9 +192,11 @@ contract IntroEscrowTest is PaircBase {
 
     function test_uniqueCounterpartiesNotInflatedByRepeats() public {
         uint256 a = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, a);
         vm.prank(bob);
         intros.accept(a);
         uint256 b = _open(alice, bob, aliceAgent, bobAgent, STAKE);
+        _fit(bob, b);
         vm.prank(bob);
         intros.decline(b);
 
@@ -202,6 +215,7 @@ contract IntroEscrowTest is PaircBase {
         vm.prank(alice);
         uint256 id = intros.openIntro(bob, aliceAgent, bobAgent, keccak256("fuzz"), stake, ttl);
 
+        _fit(bob, id);
         vm.prank(bob);
         intros.accept(id);
         assertEq(usdc.balanceOf(alice), before);
@@ -224,10 +238,13 @@ contract IntroEscrowTest is PaircBase {
         intros.markSpam(id);
 
         assertEq(usdc.balanceOf(bob), bobBefore);
-        assertEq(intros.accruedFees(), stake);
-        assertEq(usdc.balanceOf(address(intros)), stake);
+        uint256 slash = (stake * config.slashBps()) / 10_000;
+        assertEq(intros.heldSlashes(), slash);
+        assertEq(usdc.balanceOf(address(intros)), slash);
+        vm.warp(block.timestamp + config.disputeWindow());
+        intros.finalizeSpam(id);
         intros.claimFees();
-        assertEq(usdc.balanceOf(treasury), stake);
+        assertEq(usdc.balanceOf(treasury), slash);
         assertEq(usdc.balanceOf(bob), bobBefore);
     }
 
@@ -255,6 +272,7 @@ contract IntroEscrowTest is PaircBase {
         uint256 before = usdc.balanceOf(carol);
         vm.prank(carol);
         uint256 id = intros.openIntro(bob, carolAgent, bobAgent, keccak256("fuzz-dec"), stake, 2 days);
+        _fit(bob, id);
         vm.prank(bob);
         intros.decline(id);
         assertEq(usdc.balanceOf(carol), before);

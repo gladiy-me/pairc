@@ -34,6 +34,7 @@ contract PaircReputation is IPaircReputation {
 
     mapping(uint256 agentId => Score) public scores;
     mapping(uint256 agentId => mapping(address counterparty => bool)) public seenCounterparty;
+    mapping(uint256 agentId => uint64) public markerFaults;
 
     event RecorderSet(address indexed recorder);
     event OutcomeRecorded(
@@ -43,6 +44,7 @@ contract PaircReputation is IPaircReputation {
         bytes32 indexed introCommitment,
         bool erc8004Posted
     );
+    event MarkerFaultRecorded(uint256 indexed agentId, address indexed counterparty, bytes32 indexed introCommitment);
 
     constructor(address identityRegistry_, address erc8004Reputation_) {
         if (identityRegistry_ == address(0)) revert ZeroAddress();
@@ -80,6 +82,17 @@ contract PaircReputation is IPaircReputation {
 
         bool posted = _tryErc8004(agentId, outcome, introCommitment);
         emit OutcomeRecorded(agentId, counterparty, outcome, introCommitment, posted);
+    }
+
+    function recordMarkerFault(uint256 agentId, address counterparty, bytes32 introCommitment) external {
+        if (msg.sender != recorder) revert NotRecorder();
+        if (counterparty == address(0)) revert ZeroAddress();
+        identityRegistry.ownerOf(agentId);
+        markerFaults[agentId] += 1;
+        if (address(erc8004Reputation) != address(0)) {
+            try erc8004Reputation.giveFeedback(agentId, 0, 0, "pairc", "marker-fault", "", "", introCommitment) {} catch {}
+        }
+        emit MarkerFaultRecorded(agentId, counterparty, introCommitment);
     }
 
     /// @notice Acceptance rate in basis points among resolved intros that were not expiries.

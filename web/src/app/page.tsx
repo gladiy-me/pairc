@@ -11,7 +11,7 @@ const LIFECYCLE = [
   ["02", "Stake locked", "$10.00 USDC is reserved. Nothing moves until both people answer."],
   ["03", "Agents negotiate", "Both agents compare offer and seek in private."],
   ["04", "Both accept", "Contacts unlock only after each person says yes."],
-  ["05", "Settle", "The stake returns, or a spam mark slashes it to the treasury. ERC-8004 records the outcome."],
+  ["05", "Settle", "The stake returns, or a slashable spam mark holds part of it for the treasury. The sender can dispute. ERC-8004 records the outcome."],
 ] as const;
 
 export default function HomePage() {
@@ -107,7 +107,7 @@ export default function HomePage() {
             </div>
             <p className="mt-4 text-[13px] leading-[1.45] text-white/60">
               {deployed
-                ? "Escrow addresses are published. Accept, decline, and timeout refund the stake. A spam mark slashes it to the treasury."
+                ? "Escrow addresses are published. Accept, decline, and timeout refund the stake. A slashable spam mark holds part of it, and the sender can dispute."
                 : "Arc registries are live. Escrow addresses appear here once they are published in config. The receipt already follows the settlement rule."}
             </p>
             <p className="mt-3 font-mono text-[12px] text-white/50">
@@ -143,7 +143,7 @@ export default function HomePage() {
           <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card">
             <h3 className="text-[16px] font-medium">The stake is a penalty, not a prize</h3>
             <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
-              Accept, decline, and timeout refund the USDC. A spam mark sends the stake to the treasury, so the recipient cannot profit by calling an honest intro spam.
+              Accept, decline, and timeout refund the USDC. If the recipient&apos;s agent already accepted the fit, a later spam mark is a decline. A slashable mark holds part of the stake for the treasury, and the sender can dispute it. The recipient is not paid.
             </p>
           </article>
           <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card">

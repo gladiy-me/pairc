@@ -3,6 +3,7 @@ import { sql } from "./db";
 import { negotiate } from "./match";
 import { isErc8004AgentId } from "./agentId";
 import { createAgentWallet } from "./circleWallets";
+import { canDisputeSpam, recordedSpamStatus, type DisputeStatus } from "./grief";
 import { DEMO_BOUNTIES, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
 
@@ -32,6 +33,9 @@ type ProposalRow = {
   status_a: ProposalStatus;
   status_b: ProposalStatus;
   demo: boolean;
+  agent_accepted: boolean;
+  overrode_agent: boolean;
+  dispute_status: DisputeStatus;
 };
 
 function mapProfile(row: ProfileRow): Profile {
@@ -63,6 +67,9 @@ function mapProposal(row: ProposalRow): Proposal {
     statusA: row.status_a,
     statusB: row.status_b,
     demo: Boolean(row.demo),
+    agentAccepted: row.agent_accepted !== false,
+    overrodeAgent: Boolean(row.overrode_agent),
+    disputeStatus: row.dispute_status || "",
   };
 }
 
@@ -129,6 +136,7 @@ async function seedOnce(): Promise<void> {
   // Refresh stored intro copy and scores so the preview matches the current matcher.
   const proposals = await sql<ProposalRow>("select * from proposals");
   for (const row of proposals) {
+    if (row.id.startsWith("sample-spam-dispute:")) continue;
     const profiles = await sql<ProfileRow>("select * from profiles where id = $1 or id = $2", [
       row.profile_a,
       row.profile_b,
@@ -274,6 +282,25 @@ export async function runMatching(ownerKey: string): Promise<Proposal[]> {
   return created;
 }
 
+async function ensureDisputeSample(me: Profile): Promise<void> {
+  if (me.demo) return;
+  const otherId = me.id === "demo:sam" ? "demo:diego" : "demo:sam";
+  const other = await getProfile(otherId);
+  if (!other) return;
+  const id = `sample-spam-dispute:${me.id}`;
+  const existing = await sql<{ id: string }>("select id from proposals where id = $1", [id]);
+  if (existing[0]) return;
+  const rationale =
+    "Sample sent intro. The recipient marked it spam before their agent accepted the fit, so a slash is held and you can dispute it.";
+  await sql(
+    `insert into proposals
+      (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, commitment, status_a, status_b, demo, agent_accepted, dispute_status)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,'accepted','spam',true,false,'')
+     on conflict (id) do nothing`,
+    [id, me.id, other.id, 84, 81, rationale, rationale, commitmentFor(["sample-spam-dispute", me.id, other.id])],
+  );
+}
+
 export async function inboxFor(ownerKey: string): Promise<
   Array<
     Proposal & {
@@ -282,11 +309,13 @@ export async function inboxFor(ownerKey: string): Promise<
       theirStatus: ProposalStatus;
       myRationale: string;
       revealedContact: string | null;
+      canDispute: boolean;
     }
   >
 > {
   const me = await getProfileByOwner(ownerKey);
   if (!me) return [];
+  await ensureDisputeSample(me);
   const rows = await sql<ProposalRow>(
     "select * from proposals where profile_a = $1 or profile_b = $1 order by created_at desc",
     [me.id],
@@ -308,6 +337,11 @@ export async function inboxFor(ownerKey: string): Promise<
       theirStatus,
       myRationale: iAmA ? proposal.rationaleA : proposal.rationaleB,
       revealedContact: bothYes ? other.contact : null,
+      canDispute: canDisputeSpam({
+        myStatus,
+        theirStatus,
+        disputeStatus: proposal.disputeStatus,
+      }),
     });
   }
   return out;
@@ -330,10 +364,24 @@ export async function respond(
   const current = iAmA ? proposal.statusA : proposal.statusB;
   if (current !== "pending") throw new Error("already decided");
 
+  // Inbox intros are shown only after the recipient agent accepted the fit.
+  // A later spam mark is an override: record a decline, refund the sender, and
+  // do not write a spam outcome.
+  const recorded = decision === "spam" ? recordedSpamStatus(proposal.agentAccepted) : decision;
+  const overrode = decision === "spam" && recorded === "declined";
+
   if (iAmA) {
-    await sql("update proposals set status_a = $2 where id = $1", [proposalId, decision]);
+    await sql("update proposals set status_a = $2, overrode_agent = $3 where id = $1", [
+      proposalId,
+      recorded,
+      overrode,
+    ]);
   } else {
-    await sql("update proposals set status_b = $2 where id = $1", [proposalId, decision]);
+    await sql("update proposals set status_b = $2, overrode_agent = $3 where id = $1", [
+      proposalId,
+      recorded,
+      overrode,
+    ]);
   }
 
   // Demo personas are sample data. When the human accepts, the demo side accepts too
@@ -345,7 +393,7 @@ export async function respond(
   }
 
   const otherId = iAmA ? proposal.profileB : proposal.profileA;
-  const column = decision === "accepted" ? "accepted" : decision === "spam" ? "spam" : "declined";
+  const column = recorded === "accepted" ? "accepted" : recorded === "spam" ? "spam" : "declined";
   await sql(
     `insert into reputation (profile_id, ${column}, unique_counterparties)
      values ($1, 1, 1)
@@ -354,6 +402,24 @@ export async function respond(
        unique_counterparties = reputation.unique_counterparties + 1`,
     [otherId],
   );
+}
+
+export async function disputeSpam(ownerKey: string, proposalId: string): Promise<void> {
+  const me = await getProfileByOwner(ownerKey);
+  if (!me) throw new Error("no profile");
+  const rows = await sql<ProposalRow>("select * from proposals where id = $1", [proposalId]);
+  const row = rows[0];
+  if (!row) throw new Error("missing proposal");
+  const proposal = mapProposal(row);
+  if (proposal.profileA !== me.id && proposal.profileB !== me.id) throw new Error("forbidden");
+
+  const iAmA = proposal.profileA === me.id;
+  const myStatus = iAmA ? proposal.statusA : proposal.statusB;
+  const theirStatus = iAmA ? proposal.statusB : proposal.statusA;
+  if (!canDisputeSpam({ myStatus, theirStatus, disputeStatus: proposal.disputeStatus })) {
+    throw new Error("this intro cannot be disputed");
+  }
+  await sql("update proposals set dispute_status = 'open' where id = $1", [proposalId]);
 }
 
 export async function listBounties(): Promise<Bounty[]> {

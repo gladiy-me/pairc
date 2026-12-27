@@ -1,14 +1,12 @@
 # Deployments
 
-Pairc escrow addresses are published here after a deploy. Until `5042002.json` exists, the app keeps the official Arc registry links and waits for those addresses in config. The Circle faucet requires a human captcha.
+Arc testnet, chain id 5042002. Addresses are also in `5042002.json`.
 
-Deployer address to fund:
-
-`0xC5c1F7Ffa0A3D7db9c20B92332877ee801758C26`
-
-1. Open https://faucet.circle.com
-2. Choose Arc Testnet and USDC
-3. Send funds to the address above
-4. From the repo root run `./scripts/deploy-arc-testnet.sh`
+| Contract | Address |
+| --- | --- |
+| PaircConfig | `0x16e0e519f7359Ad4F7E3A055d6FDbe6EDc4452F0` |
+| PaircReputation | `0x7203c57fCc628313C048b9cd757582b5fA3f8FB9` |
+| IntroEscrow | `0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48` |
+| BountyEscrow | `0xdbe96045b571edB19AAb28e33E1297093c2BEc51` |
 
 The deployer private key is stored only in the gitignored file `.deployer-key`.

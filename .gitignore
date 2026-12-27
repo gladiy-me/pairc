@@ -6,6 +6,8 @@ contracts/deployments/*.local.json
 
 # Node
 node_modules/
+web/node_modules/
+service/node_modules/
 web/.next/
 web/out/
 service/dist/
@@ -17,6 +19,7 @@ web/.pglite/
 .env.*
 !.env.example
 *.pem
+*.key
 .deployer-key
 .deployer-key.tmp
 

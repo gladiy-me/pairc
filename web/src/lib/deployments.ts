@@ -7,6 +7,7 @@ import {
   USDC_DECIMALS,
   isAddress,
 } from "./chain";
+import arcDeployments from "./deployments.arc.json";
 
 export type PaircDeployments = {
   introEscrow: string;
@@ -20,13 +21,13 @@ function addr(value: string | undefined): string {
   return isAddress(trimmed) ? trimmed : "";
 }
 
-/** Pairc escrow addresses. Empty until a deploy writes them into the environment. */
+/** Pairc escrow addresses. Environment values win; otherwise the Arc testnet deploy file is used. */
 export function readDeployments(): PaircDeployments {
   return {
-    introEscrow: addr(process.env.PAIRC_INTRO_ESCROW),
-    bountyEscrow: addr(process.env.PAIRC_BOUNTY_ESCROW),
-    paircReputation: addr(process.env.PAIRC_REPUTATION),
-    config: addr(process.env.PAIRC_CONFIG),
+    introEscrow: addr(process.env.PAIRC_INTRO_ESCROW) || addr(arcDeployments.introEscrow),
+    bountyEscrow: addr(process.env.PAIRC_BOUNTY_ESCROW) || addr(arcDeployments.bountyEscrow),
+    paircReputation: addr(process.env.PAIRC_REPUTATION) || addr(arcDeployments.paircReputation),
+    config: addr(process.env.PAIRC_CONFIG) || addr(arcDeployments.config),
   };
 }
 

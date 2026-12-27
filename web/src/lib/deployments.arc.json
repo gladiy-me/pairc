@@ -1,0 +1,7 @@
+{
+  "chainId": 5042002,
+  "introEscrow": "0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48",
+  "bountyEscrow": "0xdbe96045b571edB19AAb28e33E1297093c2BEc51",
+  "paircReputation": "0x7203c57fCc628313C048b9cd757582b5fA3f8FB9",
+  "config": "0x16e0e519f7359Ad4F7E3A055d6FDbe6EDc4452F0"
+}

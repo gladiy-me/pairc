@@ -4,7 +4,7 @@ import { LlmMatchProvider, MockMatchProvider, RateLimiter, draftFromConversation
 import { isErc8004AgentId } from "./agentId";
 import { USDC_DECIMALS, NATIVE_USDC_DECIMALS } from "./chain";
 import { circleConfigured, createAgentWallet } from "./circleWallets";
-import { escrowsDeployed } from "./deployments";
+import { escrowsDeployed, readDeployments } from "./deployments";
 import type { Profile } from "./types";
 
 function profile(partial: Partial<Profile> & Pick<Profile, "id" | "displayName" | "offer" | "seek">): Profile {
@@ -198,6 +198,13 @@ test("circle wallets fall back when keys are absent", async () => {
   assert.equal(wallet.address, "0xabc");
   if (previousKey) process.env.CIRCLE_API_KEY = previousKey;
   if (previousSecret) process.env.CIRCLE_ENTITY_SECRET = previousSecret;
+});
+
+test("arc deployment file publishes the live escrow addresses", () => {
+  const deployments = readDeployments();
+  assert.equal(deployments.introEscrow, "0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48");
+  assert.equal(deployments.bountyEscrow, "0xdbe96045b571edB19AAb28e33E1297093c2BEc51");
+  assert.equal(escrowsDeployed(deployments), true);
 });
 
 test("escrow deployment state stays off until both addresses exist", () => {

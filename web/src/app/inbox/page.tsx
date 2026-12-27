@@ -91,7 +91,7 @@ export default function InboxPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ INBOX }"}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand">{"{ INBOX }"}</p>
           <h1 className="mt-2 font-serif text-[28px] tracking-[-0.015em] sm:text-[36px]">Proposed intros</h1>
         </div>
         <p className="hidden font-mono text-[12px] text-ink-muted md:block">A Accept · D Decline · J/K Move</p>
@@ -112,7 +112,7 @@ export default function InboxPage() {
               setFilter(id);
               setMobileDetail(false);
             }}
-            className={`rounded-full px-3 py-1.5 text-[13px] font-medium ${filter === id ? "bg-surface-dark text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`rounded-full px-3 py-1.5 text-[13px] font-medium ${filter === id ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
           >
             {label}
           </button>
@@ -139,16 +139,18 @@ export default function InboxPage() {
                 setSelected(item.id);
                 setMobileDetail(true);
               }}
-              className={`flex w-full items-start gap-3 border-b border-border-subtle p-4 text-left ${current?.id === item.id ? "bg-surface-subtle" : "bg-surface"}`}
+              className={`flex w-full items-start gap-3 border-b border-border-subtle p-4 text-left ${current?.id === item.id ? "bg-brand-tint" : "bg-surface"}`}
             >
               <Avatar name={item.other.displayName} size={36} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-[14px] font-medium">{item.other.displayName}</span>
-                  {item.myStatus === "pending" ? <span className="h-1.5 w-1.5 rounded-full bg-signal-terracotta" /> : null}
+                  {item.myStatus === "pending" ? (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-live" aria-label="Unread" />
+                  ) : null}
                 </span>
                 <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{item.other.role}</span>
-                <span className="mt-1 block truncate text-[13px] text-ink-secondary">{item.myRationale}</span>
+                <span className="mt-1 block text-[13px] leading-[1.4] text-ink-secondary">{item.myRationale}</span>
               </span>
               <span className="font-mono text-[11px] tabular text-arc-blue">$10 USDC</span>
             </button>
@@ -193,8 +195,9 @@ function IntroDetail({
           <p className="text-[13px] text-ink-muted">{item.other.role}</p>
         </div>
         {item.demo ? <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">Sample</span> : null}
-        <span className="rounded-full bg-match-emerald-tint px-2 py-0.5 font-mono text-[12px] tabular text-match-emerald">
-          Fit {Number.isFinite(score) ? score : "—"}
+        <span className="inline-flex items-center gap-2 rounded-full bg-match-emerald-tint px-2.5 py-0.5 text-[12px] text-match-emerald">
+          <span>{score >= 90 ? "Strong fit" : score >= 82 ? "Good fit" : "Possible fit"}</span>
+          <span className="font-mono tabular">{Number.isFinite(score) ? score : "—"}</span>
         </span>
       </div>
 
@@ -202,7 +205,7 @@ function IntroDetail({
         <h3 className="text-[14px] font-medium">Why both agents said yes</h3>
         <ul className="mt-2 space-y-2 text-[15px] leading-[1.55] text-ink-secondary">
           <li>{item.myRationale}</li>
-          <li>{item.other.displayName} offers: {item.other.offer}</li>
+          <li>{item.other.displayName} is offering: {item.other.offer}</li>
           <li>Contacts stay private until both people accept.</li>
         </ul>
       </section>

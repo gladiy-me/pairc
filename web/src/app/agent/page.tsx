@@ -88,7 +88,7 @@ export default function AgentPage() {
   return (
     <div className="mx-auto grid max-w-[1040px] gap-8 lg:grid-cols-[1.4fr_0.8fr]">
       <section>
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ MY AGENT }"}</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-live">{"{ MY AGENT }"}</p>
         <h1 className="mt-3 font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
           Tell your agent what you&apos;re building, and who would change its trajectory.
         </h1>
@@ -124,7 +124,7 @@ export default function AgentPage() {
                 key={item}
                 type="button"
                 onClick={() => setRole(item)}
-                className={`rounded-full border px-3 py-1 text-[13px] ${role === item ? "border-ink-primary bg-surface-dark text-white" : "border-border-subtle bg-surface text-ink-secondary"}`}
+                className={`rounded-full border px-3 py-1 text-[13px] ${role === item ? "border-brand bg-brand text-white" : "border-border-subtle bg-surface text-ink-secondary"}`}
               >
                 {item}
               </button>
@@ -166,7 +166,7 @@ export default function AgentPage() {
         <button
           type="button"
           onClick={activate}
-          className="mt-8 inline-flex min-h-11 items-center rounded-full bg-surface-dark px-6 text-[14px] font-medium text-white"
+          className="mt-8 inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-[14px] font-medium text-white hover:bg-brand-hover"
         >
           Activate My Agent on Arc
         </button>
@@ -179,8 +179,11 @@ PAIRC_API_URL=http://127.0.0.1:3000 npm start`}
         ) : null}
       </section>
 
-      <aside className="h-fit rounded-xl border border-border-subtle bg-surface p-5 shadow-card lg:sticky lg:top-24">
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ AGENT MANDATE }"}</p>
+      <aside className="h-fit rounded-xl border border-live/20 bg-surface p-5 shadow-card lg:sticky lg:top-24">
+        <p className="inline-flex items-center gap-2 rounded-full bg-live-tint px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-signal-terracotta">
+          <span className="h-1.5 w-1.5 rounded-full bg-live" />
+          {"{ AGENT MANDATE }"}
+        </p>
         <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{name || "Your agent"}</h2>
         <p className="text-[13px] text-ink-muted">{role}</p>
         <p className="mt-4 text-[13px] text-ink-muted">Offers</p>
@@ -221,7 +224,7 @@ function Segment({
             key={option}
             type="button"
             onClick={() => onChange(option)}
-            className={`flex-1 rounded-sm py-1 font-mono text-[12px] tabular ${value === option ? "bg-surface-dark text-white" : "text-ink-secondary"}`}
+            className={`flex-1 rounded-sm py-1 font-mono text-[12px] tabular ${value === option ? "bg-brand text-white" : "text-ink-secondary"}`}
           >
             {option}
             {suffix}
@@ -237,7 +240,7 @@ function ModeButton({ active, onClick, children }: { active: boolean; onClick: (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md border px-3 py-2 text-left text-[13px] ${active ? "border-ink-primary bg-surface-subtle" : "border-border-subtle bg-surface"}`}
+      className={`rounded-md border px-3 py-2 text-left text-[13px] ${active ? "border-brand bg-brand-tint text-brand" : "border-border-subtle bg-surface"}`}
     >
       {children}
     </button>

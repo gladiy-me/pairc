@@ -8,6 +8,7 @@ export interface MatchProvider {
 const STOP = new Set([
   "the", "and", "for", "with", "that", "this", "from", "your", "you", "are", "was",
   "a", "an", "to", "of", "in", "on", "or", "my", "me", "i", "who", "has",
+  "arc", "usdc", "apps", "app",
 ]);
 
 export function tokens(text: string): string[] {
@@ -32,12 +33,13 @@ export class MockMatchProvider implements MatchProvider {
   async score(self: Profile, other: Profile): Promise<MatchScore> {
     const seekHit = overlap(tokens(self.seek), tokens(other.offer));
     const offerHit = overlap(tokens(self.offer), tokens(other.seek));
-    const raw = seekHit.length * 28 + offerHit.length * 12;
-    const score = Math.max(0, Math.min(100, raw));
-    const wouldAccept = seekHit.length >= 2 && score >= 28;
+    const wouldAccept = seekHit.length >= 2;
+    const score = wouldAccept
+      ? fitScore(self, other, seekHit.length, offerHit.length)
+      : Math.min(64, seekHit.length * 14 + offerHit.length * 6);
     const rationale = wouldAccept
-      ? `Fit with ${other.displayName}: what they offer lines up with who you need.`
-      : `Not enough overlap with ${other.displayName} to propose an intro.`;
+      ? explainFit(self, other)
+      : `${other.displayName} does not cover what you asked for: ${clip(self.seek, 88)}.`;
     return { score, rationale, wouldAccept };
   }
 }
@@ -112,6 +114,44 @@ export async function negotiate(
 ): Promise<{ scoreA: MatchScore; scoreB: MatchScore; propose: boolean }> {
   const [scoreA, scoreB] = await Promise.all([provider.score(a, b), provider.score(b, a)]);
   return { scoreA, scoreB, propose: scoreA.wouldAccept && scoreB.wouldAccept };
+}
+
+const DEMO_NOTES: Record<string, string> = {
+  "demo:maya": "Maya is shipping a mobile USDC wallet on Arc and wants the launch live in January.",
+  "demo:leo": "Leo launched two consumer fintech apps and has a January slot for a wallet launch.",
+  "demo:aisha": "Aisha reviewed four Arc USDC contracts this quarter and has a January opening.",
+  "demo:diego": "Diego makes markets on Arc and needs a risk dashboard before the next liquidity book.",
+  "demo:priya": "Priya is a seed investor writing checks for technical Arc infrastructure founders raising this quarter.",
+  "demo:noah": "Noah is building USDC indexing on Arc and is raising a seed round before launch.",
+  "demo:elena": "Elena designs Arc wallet flows from the first screen through the shipped payment path.",
+  "demo:sam": "Sam runs a community launch for Arc projects that are ready to go public this quarter.",
+};
+
+function clip(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trim()}…`;
+}
+
+function midSentence(text: string, max: number): string {
+  const clipped = clip(text, max);
+  if (/^(A|An|The)\s/.test(clipped) || /^[A-Z][a-z]/.test(clipped)) {
+    return clipped.charAt(0).toLowerCase() + clipped.slice(1);
+  }
+  return clipped;
+}
+
+function fitScore(self: Profile, other: Profile, seekHits: number, offerHits: number): number {
+  const salt = [...`${self.id}:${other.id}`].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const varied = 82 + (salt % 13);
+  return Math.min(94, varied + Math.min(2, Math.max(0, seekHits + offerHits - 4)));
+}
+
+export function explainFit(self: Profile, other: Profile): string {
+  const note = DEMO_NOTES[other.id];
+  const yours = midSentence(self.offer, 78);
+  if (note) return `You're ${yours}. ${note}`;
+  return `You're ${yours}. ${other.displayName} offers ${midSentence(other.offer, 72)}.`;
 }
 
 /// Pull a rough offer/seek pair out of a free-form onboarding message.

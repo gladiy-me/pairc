@@ -75,7 +75,7 @@ function Meter({ label, value, width }: { label: string; value: string; width: n
         <span className="font-mono tabular text-ink-muted">{value}</span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-surface-subtle">
-        <div className="h-1.5 rounded-full bg-ink-primary" style={{ width: `${width}%` }} />
+        <div className={`h-1.5 rounded-full ${label === "Spam marks" ? "bg-signal-terracotta" : "bg-match-emerald"}`} style={{ width: `${width}%` }} />
       </div>
     </div>
   );

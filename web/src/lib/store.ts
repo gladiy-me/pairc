@@ -117,29 +117,23 @@ async function seedOnce(): Promise<void> {
     ],
   );
 
-  // Older local proposals may still carry the previous English rationale wording.
-  const stale = await sql<ProposalRow & { name_a: string; name_b: string }>(
-    `select p.*, a.display_name as name_a, b.display_name as name_b
-     from proposals p
-     join profiles a on a.id = p.profile_a
-     join profiles b on b.id = p.profile_b
-     where p.rationale_a like 'Your agent sees%' or p.rationale_a like 'Weak overlap%'
-        or p.rationale_b like 'Your agent sees%' or p.rationale_b like 'Weak overlap%'`,
-  );
-  for (const row of stale) {
-    const fitA = row.rationale_a.startsWith("Your agent sees a fit") || row.rationale_a.startsWith("Fit with");
-    const fitB = row.rationale_b.startsWith("Your agent sees a fit") || row.rationale_b.startsWith("Fit with");
+  // Refresh stored intro copy and scores so the preview matches the current matcher.
+  const proposals = await sql<ProposalRow>("select * from proposals");
+  for (const row of proposals) {
+    const profiles = await sql<ProfileRow>("select * from profiles where id = $1 or id = $2", [
+      row.profile_a,
+      row.profile_b,
+    ]);
+    const a = profiles.find((profile) => profile.id === row.profile_a);
+    const b = profiles.find((profile) => profile.id === row.profile_b);
+    if (!a || !b) continue;
+    const result = await negotiate(mapProfile(a), mapProfile(b));
+    if (!result.propose) continue;
     await sql(
-      `update proposals set rationale_a = $2, rationale_b = $3 where id = $1`,
-      [
-        row.id,
-        fitA
-          ? `Fit with ${row.name_b}: what they offer lines up with who you need.`
-          : `Not enough overlap with ${row.name_b} to propose an intro.`,
-        fitB
-          ? `Fit with ${row.name_a}: what they offer lines up with who you need.`
-          : `Not enough overlap with ${row.name_a} to propose an intro.`,
-      ],
+      `update proposals
+       set score_a = $2, score_b = $3, rationale_a = $4, rationale_b = $5
+       where id = $1`,
+      [row.id, result.scoreA.score, result.scoreB.score, result.scoreA.rationale, result.scoreB.rationale],
     );
   }
 }

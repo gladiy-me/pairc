@@ -73,7 +73,7 @@ export default function BountiesPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ BOUNTIES }"}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-bounty">{"{ BOUNTIES }"}</p>
           <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
             Put USDC in escrow for the one introduction you cannot make yourself.
           </h1>
@@ -81,7 +81,7 @@ export default function BountiesPage() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 items-center rounded-full bg-arc-blue px-5 text-[14px] font-medium text-white hover:bg-arc-blue-hover"
+          className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white hover:bg-brand-hover"
         >
           Post a Bounty
         </button>
@@ -93,7 +93,7 @@ export default function BountiesPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3 py-1.5 text-[13px] ${filter === item ? "bg-surface-dark text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`rounded-full px-3 py-1.5 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
           >
             {item}
           </button>
@@ -113,8 +113,8 @@ export default function BountiesPage() {
         {visible.map((item) => (
           <article key={item.id} className="rounded-xl border border-border-subtle bg-surface p-6 shadow-card">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[20px] font-medium tabular text-arc-blue">{formatUsdc(item.amountUsdc)}</p>
-              <span className="rounded-full bg-escrow-amber-tint px-2 py-0.5 text-[12px] text-escrow-amber">
+              <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
+              <span className="rounded-full bg-bounty-tint px-2 py-0.5 text-[12px] text-bounty">
                 {item.status === "open" ? "Open" : item.status}
               </span>
             </div>
@@ -144,7 +144,7 @@ export default function BountiesPage() {
               <input value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[15px] tabular text-ink-primary" />
             </label>
             <div className="mt-5 flex gap-2">
-              <button type="button" onClick={post} className="inline-flex min-h-11 items-center rounded-full bg-arc-blue px-5 text-[14px] font-medium text-white">
+              <button type="button" onClick={post} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[14px] font-medium text-white">
                 Record bounty
               </button>
               <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]">

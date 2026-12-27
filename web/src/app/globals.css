@@ -10,16 +10,23 @@
   --color-ink-muted: #5f676f;
   --color-border-subtle: #e3dfd6;
   --color-border-strong: #c8c2b6;
+  --color-brand: #1a4f8c;
+  --color-brand-hover: #143e70;
+  --color-brand-tint: #e6eef6;
   --color-arc-blue: #1452c4;
   --color-arc-blue-hover: #0e3fa0;
   --color-arc-blue-tint: #e8f0fc;
   --color-match-emerald: #0e6f4a;
   --color-match-emerald-hover: #0a5739;
   --color-match-emerald-tint: #e6f5ee;
-  --color-signal-terracotta: #b84020;
-  --color-signal-terracotta-tint: #fcece7;
-  --color-escrow-amber: #8a4f05;
-  --color-escrow-amber-tint: #fef4e2;
+  --color-signal-terracotta: #9a3412;
+  --color-signal-terracotta-tint: #fde8dc;
+  --color-live: #c2410c;
+  --color-live-tint: #fde8dc;
+  --color-bounty: #8a4b08;
+  --color-bounty-tint: #f8edd9;
+  --color-escrow-amber: #8a4b08;
+  --color-escrow-amber-tint: #f8edd9;
   --font-serif: var(--font-instrument), Georgia, serif;
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -43,12 +50,12 @@ body {
 }
 
 ::selection {
-  background: #e8f0fc;
-  color: #1452c4;
+  background: #e6eef6;
+  color: #123e6b;
 }
 
 :focus-visible {
-  outline: 2px solid #1452c4;
+  outline: 2px solid #123e6b;
   outline-offset: 2px;
 }
 
@@ -57,7 +64,8 @@ body {
 }
 
 .dot-grid {
-  background-image: radial-gradient(#d9d4c9 1px, transparent 1px);
+  background-color: #e6eef6;
+  background-image: radial-gradient(#c5d4e8 1px, transparent 1px);
   background-size: 24px 24px;
 }
 

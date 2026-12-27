@@ -1,25 +1,35 @@
 import { initials } from "@/lib/format";
 
-const TINTS = ["#EFECE5", "#E8F0FC", "#E6F5EE", "#FCECE7", "#FEF4E2"];
+const PERSONA: Record<string, string> = {
+  "Maya Chen": "#1452C4",
+  "Leo Park": "#C2410C",
+  "Aisha Rahman": "#0E6F4A",
+  "Diego Alvarez": "#8A4B08",
+  "Priya Shah": "#123E6B",
+  "Noah Kim": "#0F5C6B",
+  "Elena Volkova": "#3F5C3A",
+  "Sam Okonkwo": "#1F4E79",
+  "Dev Viewer": "#123E6B",
+};
 
-function tintFor(name: string): string {
+const FALLBACK = ["#1452C4", "#C2410C", "#0E6F4A", "#8A4B08", "#123E6B", "#0F5C6B", "#9A3412", "#1F4E79"];
+
+export function avatarColor(name: string): string {
+  if (PERSONA[name]) return PERSONA[name];
   let hash = 0;
-  for (const char of name) hash = (hash + char.charCodeAt(0) * 17) % TINTS.length;
-  return TINTS[hash] ?? TINTS[0];
+  for (const char of name) hash = (hash + char.charCodeAt(0) * 17) % FALLBACK.length;
+  return FALLBACK[hash] ?? FALLBACK[0];
 }
 
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  const color = avatarColor(name);
   return (
     <span
-      className="relative inline-flex shrink-0 items-center justify-center rounded-full font-sans text-[12px] font-medium tracking-[-0.02em] text-ink-primary"
-      style={{ width: size, height: size, background: tintFor(name) }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-sans font-medium tracking-[-0.02em] text-white"
+      style={{ width: size, height: size, background: color, fontSize: size < 32 ? 10 : 12 }}
       aria-hidden="true"
     >
-      <svg className="absolute inset-0" viewBox="0 0 40 40" fill="none">
-        <path d="M8 28C8 16 13 10 19.2 9.2" stroke="#C8C2B6" strokeWidth="1.25" strokeLinecap="round" />
-        <path d="M32 28C32 16 27 10 20.8 9.2" stroke="#C8C2B6" strokeWidth="1.25" strokeLinecap="round" />
-      </svg>
-      <span className="relative">{initials(name)}</span>
+      {initials(name)}
     </span>
   );
 }

@@ -1,14 +1,29 @@
+export type MarkVariant = "bridge" | "rings" | "interlock";
+export type MarkTone = "brand" | "mono" | "inverse";
+
+const TONES: Record<MarkTone, { left: string; right: string; bridge: string }> = {
+  brand: { left: "#1452C4", right: "#C2410C", bridge: "#123E6B" },
+  mono: { left: "#121619", right: "#121619", bridge: "#121619" },
+  inverse: { left: "#F7F5F0", right: "#F4C7B0", bridge: "#F7F5F0" },
+};
+
 export function PaircMark({
   size = 28,
   active = false,
+  variant = "bridge",
+  tone = "brand",
   className = "",
 }: {
   size?: number;
   active?: boolean;
+  variant?: MarkVariant;
+  tone?: MarkTone;
   className?: string;
 }) {
-  const stroke = active ? "#0E6F4A" : "#121619";
-  const dot = active ? "#0E6F4A" : "#B84020";
+  const colors = active
+    ? { left: "#0E6F4A", right: "#0E6F4A", bridge: "#0E6F4A" }
+    : TONES[tone];
+
   return (
     <svg
       width={size}
@@ -18,20 +33,61 @@ export function PaircMark({
       aria-hidden="true"
       className={className}
     >
-      <path
-        d="M5.5 23.5C5.5 14.2 10.4 8.2 15.2 7.2"
-        stroke={stroke}
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <path
-        d="M26.5 23.5C26.5 14.2 21.6 8.2 16.8 7.2"
-        stroke={stroke}
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="6.4" r="1.35" fill={dot} />
+      {variant === "bridge" ? <BridgeMark colors={colors} /> : null}
+      {variant === "rings" ? <RingsMark colors={colors} /> : null}
+      {variant === "interlock" ? <InterlockMark colors={colors} /> : null}
     </svg>
+  );
+}
+
+function BridgeMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
+  return (
+    <>
+      <path d="M4.4 26.4V12.6" stroke={colors.left} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="9.5" cy="12.2" r="4.15" stroke={colors.left} strokeWidth="2.4" />
+      <circle cx="22.5" cy="12.2" r="4.15" stroke={colors.right} strokeWidth="2.4" />
+      <path d="M27.6 26.4V12.6" stroke={colors.right} strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M6.6 7.6C10.2 3.2 21.8 3.2 25.4 7.6" stroke={colors.bridge} strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+function RingsMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
+  return (
+    <>
+      <circle cx="11" cy="18" r="6.2" stroke={colors.left} strokeWidth="2.6" />
+      <circle cx="21" cy="18" r="6.2" stroke={colors.right} strokeWidth="2.6" />
+      <path d="M7 12.5C9.5 5.5 22.5 5.5 25 12.5" stroke={colors.bridge} strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function InterlockMark({ colors }: { colors: { left: string; right: string; bridge: string } }) {
+  return (
+    <>
+      <circle cx="12.2" cy="16" r="7" stroke={colors.left} strokeWidth="2.6" />
+      <circle cx="19.8" cy="16" r="7" stroke={colors.right} strokeWidth="2.6" />
+      <path d="M12.2 9C14.5 4.8 17.5 4.8 19.8 9" stroke={colors.bridge} strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+export function PaircWordmark({
+  size = 26,
+  tone = "brand",
+}: {
+  size?: number;
+  tone?: MarkTone;
+}) {
+  return (
+    <span className="flex items-center gap-2">
+      <PaircMark size={size} tone={tone} />
+      <span
+        className={`text-[18px] font-semibold tracking-[-0.045em] ${tone === "inverse" ? "text-white" : "text-brand"}`}
+      >
+        pairc
+      </span>
+    </span>
   );
 }
 

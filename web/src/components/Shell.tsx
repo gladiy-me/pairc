@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
-import { PaircMark } from "./PaircMark";
+import { PaircMark, PaircWordmark } from "./PaircMark";
 import { WalletButton } from "./WalletButton";
 
 const links = [
@@ -31,12 +31,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-canvas text-ink-primary">
-        <header className="sticky top-0 z-20 border-b border-border-subtle bg-canvas/90 backdrop-blur-sm">
+        <header className="sticky top-0 z-20 border-b border-brand/15 bg-canvas">
           <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
             <Link href="/" className="flex items-center gap-2">
-              <PaircMark size={26} />
-              <span className="text-[18px] font-semibold tracking-[-0.03em]">pairc</span>
-              <span className="hidden rounded-sm border border-border-subtle px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted sm:inline">
+              <PaircWordmark size={28} />
+              <span className="hidden rounded-sm bg-brand-tint px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-brand sm:inline">
                 {"{ ARC TESTNET }"}
               </span>
             </Link>
@@ -62,7 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                         {unread}
                       </span>
                     ) : null}
-                    {active ? <span className="absolute inset-x-0 -bottom-[17px] h-px bg-ink-primary" /> : null}
+                    {active ? <span className="absolute inset-x-0 -bottom-[17px] h-px bg-brand" /> : null}
                   </Link>
                 );
               })}
@@ -70,15 +69,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <WalletButton />
           </div>
         </header>
-        <div className="border-b border-border-subtle bg-surface-subtle px-5 py-2 text-center text-[13px] text-ink-secondary">
+        <div className="border-b border-brand/10 bg-brand-tint px-5 py-2 text-center text-[13px] text-brand">
           Demo Network. Sample personas are labeled and are not real people.
         </div>
-        <main className="mx-auto max-w-[1160px] px-5 pb-24 pt-8 sm:px-8 md:pb-16">{children}</main>
+        <main className="mx-auto max-w-[1160px] px-5 pb-24 pt-6 sm:px-8 md:pb-12">{children}</main>
         <footer className="border-t border-border-subtle pb-20 md:pb-0">
           <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-5 py-8 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="flex items-center gap-2 text-ink-primary">
               <PaircMark size={20} />
-              <span className="font-medium tracking-[-0.03em]">pairc</span>
+              <span className="font-semibold tracking-[-0.045em] text-brand">pairc</span>
               <span>Built on Arc · USDC-native</span>
             </div>
             <div className="flex flex-wrap gap-4">

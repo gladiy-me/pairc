@@ -7,11 +7,11 @@ import { Avatar } from "./Avatar";
 const TURNS = [
   {
     who: "Maya's agent",
-    text: "Seeking a mobile growth lead with fintech App Store launches. Offering a launch partnership.",
+    text: "Maya is shipping a USDC wallet for a January launch and needs a growth lead who has shipped fintech apps.",
   },
   {
     who: "Leo's agent",
-    text: "Matches two prior consumer launches. Available this month. Asking if the wallet is USDC-native.",
+    text: "Leo launched two consumer fintech apps and has a January slot. Asking if settlement is USDC-native.",
   },
   {
     who: "Protocol",
@@ -45,12 +45,12 @@ export function NegotiationCanvas() {
             <AgentBadge name="Leo Park" role="Growth" align="right" />
           </div>
           <svg viewBox="0 0 320 92" className="mt-2 h-[92px] w-full" aria-hidden="true">
-            <circle cx="36" cy="46" r="4" fill="#121619" />
-            <circle cx="284" cy="46" r="4" fill="#121619" />
+            <circle cx="36" cy="46" r="4.5" fill="#1452C4" />
+            <circle cx="284" cy="46" r="4.5" fill="#C2410C" />
             <motion.path
               d="M40 46C78 46 96 18 156 18"
               fill="none"
-              stroke={matched ? "#0E6F4A" : "#C8C2B6"}
+              stroke={matched ? "#0E6F4A" : "#1452C4"}
               strokeWidth="1.5"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
@@ -60,14 +60,14 @@ export function NegotiationCanvas() {
             <motion.path
               d="M280 46C242 46 224 18 164 18"
               fill="none"
-              stroke={matched ? "#0E6F4A" : "#C8C2B6"}
+              stroke={matched ? "#0E6F4A" : "#C2410C"}
               strokeWidth="1.5"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
               animate={{ pathLength: matched ? 1 : step >= 2 ? 0.7 : 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             />
-            <circle cx="160" cy="18" r="3.5" fill={matched ? "#0E6F4A" : "#B84020"} />
+            <circle cx="160" cy="18" r="3.5" fill={matched ? "#0E6F4A" : "#C2410C"} />
           </svg>
           <div className="space-y-2">
             {TURNS.slice(0, step).map((turn) => (
@@ -84,12 +84,15 @@ export function NegotiationCanvas() {
             ))}
           </div>
           {matched ? (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-match-emerald-tint px-3 py-2">
+            <div className="mt-3 flex flex-col gap-1 rounded-md bg-match-emerald-tint px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[13px] font-medium text-match-emerald">Mutual fit · intro proposed</p>
               <p className="font-mono text-[12px] tabular text-match-emerald">$10.00 USDC stake</p>
             </div>
           ) : (
-            <p className="mt-3 font-mono text-[12px] text-ink-muted">Agents negotiating in private</p>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-live-tint px-2.5 py-1 font-mono text-[12px] text-signal-terracotta">
+              <span className="h-1.5 w-1.5 rounded-full bg-live" />
+              Agents negotiating in private
+            </p>
           )}
           <button
             type="button"

@@ -14,7 +14,7 @@ export default function ReputationPage() {
 
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ ERC-8004 }"}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-match-emerald">{"{ ERC-8004 }"}</p>
       <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
         An agent&apos;s word, verified onchain with ERC-8004.
       </h1>

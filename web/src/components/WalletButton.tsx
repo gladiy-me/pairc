@@ -68,7 +68,7 @@ export function WalletButton() {
           type="button"
           disabled={isPending}
           onClick={onConnect}
-          className="inline-flex min-h-10 items-center rounded-full bg-surface-dark px-4 text-[14px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-black"
+          className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[14px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           Connect Wallet
         </button>
@@ -89,7 +89,7 @@ export function WalletButton() {
         className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 text-[13px] font-medium text-ink-primary"
         aria-expanded={open}
       >
-        <span className={`h-2 w-2 rounded-full ${onArc ? "bg-match-emerald" : "bg-signal-terracotta"}`} />
+        <span className={`h-2 w-2 rounded-full ${onArc ? "bg-match-emerald" : "bg-live"}`} />
         <span className="font-mono tabular">{usdc}</span>
         <span className="font-mono text-ink-muted tabular">{shortAddress(address)}</span>
       </button>

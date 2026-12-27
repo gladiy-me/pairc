@@ -1,49 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCopy } from "@/components/LocaleProvider";
-
-type Row = {
-  accepted: number;
-  declined: number;
-  spam: number;
-  uniqueCounterparties: number;
-  profile: { displayName: string; role: string; offer: string; demo: boolean; agentId: string };
-};
+import { ReputationProfile, type ReputationRow } from "@/components/ReputationProfile";
 
 export default function ReputationPage() {
-  const t = useCopy();
-  const [items, setItems] = useState<Row[]>([]);
+  const [items, setItems] = useState<ReputationRow[]>([]);
 
   useEffect(() => {
     fetch("/api/reputation")
-      .then((r) => r.json())
+      .then((res) => res.json())
       .then((data) => setItems(data.items ?? []));
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">{t.repTitle}</h1>
-      <p className="max-w-2xl text-sm text-white/60">{t.repHint}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {items.map((row) => {
-          const resolved = row.accepted + row.declined + row.spam;
-          const rate = resolved === 0 ? 0 : Math.round((row.accepted / resolved) * 100);
-          return (
-            <article key={row.profile.displayName + row.profile.agentId} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-              <div className="flex items-center gap-2">
-                <h2 className="font-medium">{row.profile.displayName}</h2>
-                {row.profile.demo ? <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-100">{t.sample}</span> : null}
-              </div>
-              <p className="mt-1 text-xs text-white/50">{row.profile.role}</p>
-              <p className="mt-2 text-sm text-white/70">{row.profile.offer}</p>
-              <p className="mt-3 text-2xl font-semibold">{rate}%</p>
-              <p className="text-xs text-white/50">
-                {row.accepted} {t.accepted} · {row.declined} {t.declined} · {row.spam} {t.spamN} · {row.uniqueCounterparties} {t.unique}
-              </p>
-            </article>
-          );
-        })}
+    <div>
+      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ ERC-8004 }"}</p>
+      <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
+        An agent&apos;s word, verified onchain with ERC-8004.
+      </h1>
+      <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-ink-secondary">
+        Scores below come from accepted, declined, and spam outcomes in this preview. Official registry feedback starts after the contracts are deployed.
+      </p>
+      <div className="mt-8 grid gap-4 lg:grid-cols-2">
+        {items.map((row) => (
+          <ReputationProfile key={row.profile.id} row={row} />
+        ))}
       </div>
     </div>
   );

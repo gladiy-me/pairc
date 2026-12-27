@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useCopy } from "@/components/LocaleProvider";
+import { useEffect, useMemo, useState } from "react";
+import { formatUsdc, shortHash } from "@/lib/format";
 
 type Bounty = {
   id: string;
@@ -10,13 +10,28 @@ type Bounty = {
   status: string;
   needCommitment: string;
   demo: boolean;
+  posterProfile: string;
 };
 
+const FILTERS = ["All", "Engineering", "Growth", "Security / Audit", "Design", "Fundraising"] as const;
+
+function matchesFilter(brief: string, filter: (typeof FILTERS)[number]): boolean {
+  const text = brief.toLowerCase();
+  if (filter === "All") return true;
+  if (filter === "Engineering") return /engineer|indexer|developer|foundry|solidity/.test(text);
+  if (filter === "Growth") return /growth|launch|market/.test(text);
+  if (filter === "Security / Audit") return /audit|security|auditor/.test(text);
+  if (filter === "Design") return /design/.test(text);
+  return /invest|fundrais|seed/.test(text);
+}
+
 export default function BountiesPage() {
-  const t = useCopy();
   const [items, setItems] = useState<Bounty[]>([]);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [sort, setSort] = useState<"amount" | "newest">("newest");
+  const [open, setOpen] = useState(false);
   const [brief, setBrief] = useState("");
-  const [amount, setAmount] = useState("25");
+  const [amount, setAmount] = useState("250");
   const [error, setError] = useState("");
 
   async function load() {
@@ -30,6 +45,13 @@ export default function BountiesPage() {
     load();
   }, []);
 
+  const visible = useMemo(() => {
+    const filtered = items.filter((item) => matchesFilter(item.brief, filter));
+    return [...filtered].sort((a, b) =>
+      sort === "amount" ? Number(b.amountUsdc) - Number(a.amountUsdc) : 0,
+    );
+  }, [items, filter, sort]);
+
   async function post() {
     const res = await fetch("/api/bounties", {
       method: "POST",
@@ -38,47 +60,100 @@ export default function BountiesPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || t.noProfile);
+      setError(data.error === "no profile" ? "Save your agent before posting a bounty." : data.error || "Could not post the bounty.");
       return;
     }
     setBrief("");
     setError("");
+    setOpen(false);
     await load();
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">{t.bountyTitle}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-white/60">{t.bountyHint}</p>
-      </div>
-      <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-        <label className="block text-sm text-white/60">
-          {t.bountyBrief}
-          <textarea value={brief} onChange={(e) => setBrief(e.target.value)} className="mt-1 min-h-24 w-full rounded-2xl border border-white/10 bg-black/30 p-3 text-white outline-none" />
-        </label>
-        <label className="mt-3 block text-sm text-white/60">
-          {t.bountyAmount}
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-2xl border border-white/10 bg-black/30 p-3 text-white outline-none" />
-        </label>
-        <button type="button" onClick={post} className="mt-4 rounded-full bg-[#3d8bfd] px-4 py-2 text-sm font-medium">
-          {t.postBounty}
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ BOUNTIES }"}</p>
+          <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
+            Put USDC in escrow for the one introduction you cannot make yourself.
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-11 items-center rounded-full bg-arc-blue px-5 text-[14px] font-medium text-white hover:bg-arc-blue-hover"
+        >
+          Post a Bounty
         </button>
-        {error ? <p className="mt-2 text-sm text-red-300">{error}</p> : null}
-      </section>
-      <div className="space-y-3">
-        {items.map((item) => (
-          <article key={item.id} className="rounded-3xl border border-white/10 p-5">
-            <div className="flex items-center gap-2">
-              <p className="font-medium">{item.amountUsdc} USDC</p>
-              {item.demo ? <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-100">{t.sample}</span> : null}
-              <span className="text-xs text-white/45">{item.status}</span>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        {FILTERS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setFilter(item)}
+            className={`rounded-full px-3 py-1.5 text-[13px] ${filter === item ? "bg-surface-dark text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+          >
+            {item}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setSort(sort === "amount" ? "newest" : "amount")}
+          className="ml-auto rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[13px] text-ink-secondary"
+        >
+          {sort === "amount" ? "Sort: Highest USDC" : "Sort: Newest"}
+        </button>
+      </div>
+
+      {error ? <p className="mt-4 text-[14px] text-signal-terracotta">{error}</p> : null}
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {visible.map((item) => (
+          <article key={item.id} className="rounded-xl border border-border-subtle bg-surface p-6 shadow-card">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-mono text-[20px] font-medium tabular text-arc-blue">{formatUsdc(item.amountUsdc)}</p>
+              <span className="rounded-full bg-escrow-amber-tint px-2 py-0.5 text-[12px] text-escrow-amber">
+                {item.status === "open" ? "Open" : item.status}
+              </span>
             </div>
-            <p className="mt-2 text-sm text-white/75">{item.brief}</p>
-            <p className="mt-2 font-mono text-[11px] text-white/35">{item.needCommitment.slice(0, 18)}…</p>
+            <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {item.demo ? <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">Sample</span> : null}
+              <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[12px] text-ink-muted">{shortHash(item.needCommitment)}</span>
+            </div>
+            <p className="mt-4 text-[13px] text-ink-muted">
+              Paid only after both matched people confirm. Preview records the brief; USDC locks once contracts are deployed.
+            </p>
           </article>
         ))}
       </div>
+
+      {open ? (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink-primary/30 p-4 sm:items-center">
+          <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
+            <h2 className="font-serif text-[28px] tracking-[-0.015em]">Post a bounty</h2>
+            <p className="mt-2 text-[14px] text-ink-secondary">Releases when both sides confirm the intro.</p>
+            <label className="mt-4 block text-[13px] text-ink-muted">
+              Who you need
+              <textarea value={brief} onChange={(e) => setBrief(e.target.value)} className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary" />
+            </label>
+            <label className="mt-3 block text-[13px] text-ink-muted">
+              Amount in USDC
+              <input value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[15px] tabular text-ink-primary" />
+            </label>
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={post} className="inline-flex min-h-11 items-center rounded-full bg-arc-blue px-5 text-[14px] font-medium text-white">
+                Record bounty
+              </button>
+              <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px]">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

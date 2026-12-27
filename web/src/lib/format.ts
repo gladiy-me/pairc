@@ -1,0 +1,28 @@
+export function formatUsdc(amount: string | number): string {
+  const value = typeof amount === "number" ? amount : Number(amount);
+  if (!Number.isFinite(value)) return `${amount} USDC`;
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
+}
+
+export function shortAddress(address: string): string {
+  if (address.length < 12) return address;
+  return `${address.slice(0, 6)}...${address.slice(-4)}`;
+}
+
+export function shortHash(hash: string): string {
+  if (hash.length < 14) return hash;
+  return `${hash.slice(0, 8)}...${hash.slice(-4)}`;
+}
+
+export function acceptanceRate(accepted: number, declined: number, spam: number): number {
+  const resolved = accepted + declined + spam;
+  if (resolved === 0) return 0;
+  return Math.round((accepted / resolved) * 1000) / 10;
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "P";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+}

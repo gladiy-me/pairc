@@ -1,19 +1,245 @@
 "use client";
 
-import { useCopy } from "@/components/LocaleProvider";
+import { useEffect, useMemo, useState } from "react";
+import { useAccount } from "wagmi";
+
+const ROLES = ["Founder", "Smart Contract Dev", "Growth / GTM", "Auditor", "Designer", "Investor"];
+const STAKES = ["5", "10", "25"] as const;
+const CAPS = ["3", "5", "10"] as const;
+
+type Prefs = { stake: string; cap: string; mode: "builtin" | "mcp" };
 
 export default function AgentPage() {
-  const t = useCopy();
+  const { address } = useAccount();
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("Founder");
+  const [offer, setOffer] = useState("");
+  const [seek, setSeek] = useState("");
+  const [contact, setContact] = useState("");
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState("");
+  const [prefs, setPrefs] = useState<Prefs>({ stake: "10", cap: "5", mode: "builtin" });
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("pairc-agent-prefs");
+    if (saved) setPrefs(JSON.parse(saved) as Prefs);
+    fetch("/api/me")
+      .then((res) => res.json())
+      .then((data: { viewer: { name: string }; profile: null | { displayName: string; role: string; offer: string; seek: string; contact: string } }) => {
+        if (data.profile) {
+          setName(data.profile.displayName);
+          setRole(data.profile.role);
+          setOffer(data.profile.offer);
+          setSeek(data.profile.seek);
+          setContact(data.profile.contact);
+        } else {
+          setName(data.viewer.name);
+        }
+      })
+      .catch(() => setStatus("Could not load your agent."));
+  }, []);
+
+  const mandate = useMemo(
+    () => ({
+      offer: offer || "Waiting for what you can offer.",
+      seek: seek || "Waiting for who you want to meet.",
+    }),
+    [offer, seek],
+  );
+
+  async function draft() {
+    const res = await fetch("/api/agent/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: note }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatus(data.error || "Could not read that note.");
+      return;
+    }
+    setOffer(data.draft.offer);
+    setSeek(data.draft.seek);
+    setStatus(data.reply);
+  }
+
+  async function activate() {
+    window.localStorage.setItem("pairc-agent-prefs", JSON.stringify(prefs));
+    const res = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        displayName: name,
+        role,
+        offer,
+        seek,
+        contact,
+        wallet: address ?? "",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatus(data.error || "Could not save the profile.");
+      return;
+    }
+    setStatus(`Agent saved. New intros: ${data.proposalsCreated}.`);
+  }
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">{t.agentTitle}</h1>
-      <p className="max-w-2xl text-sm text-white/70">{t.agentBody}</p>
-      <pre className="overflow-x-auto rounded-3xl border border-white/10 bg-black/40 p-4 text-xs text-white/80">
+    <div className="mx-auto grid max-w-[1040px] gap-8 lg:grid-cols-[1.4fr_0.8fr]">
+      <section>
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ MY AGENT }"}</p>
+        <h1 className="mt-3 font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
+          Tell your agent what you&apos;re building, and who would change its trajectory.
+        </h1>
+        <label className="mt-6 block text-[13px] text-ink-muted">
+          A short note, if you would rather talk than fill the form
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="I ship a mobile USDC wallet on Arc. Looking for a growth marketer who has launched mobile apps."
+            className="mt-1 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary outline-none"
+          />
+        </label>
+        <button type="button" onClick={draft} className="mt-2 text-[14px] font-medium text-arc-blue">
+          Draft from this note
+        </button>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <label className="text-[13px] text-ink-muted">
+            Name
+            <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary" />
+          </label>
+          <label className="text-[13px] text-ink-muted">
+            Contact, shown only after both accept
+            <input value={contact} onChange={(e) => setContact(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary" />
+          </label>
+        </div>
+
+        <fieldset className="mt-6">
+          <legend className="text-[14px] font-medium">What you are building and can offer</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {ROLES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setRole(item)}
+                className={`rounded-full border px-3 py-1 text-[13px] ${role === item ? "border-ink-primary bg-surface-dark text-white" : "border-border-subtle bg-surface text-ink-secondary"}`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={offer}
+            onChange={(e) => setOffer(e.target.value)}
+            className="mt-3 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px]"
+          />
+        </fieldset>
+
+        <label className="mt-6 block text-[14px] font-medium">
+          Who you want to meet
+          <textarea
+            value={seek}
+            onChange={(e) => setSeek(e.target.value)}
+            placeholder="Mobile growth marketer who scaled a consumer fintech app past 50k users"
+            className="mt-2 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] font-normal"
+          />
+        </label>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <Segment label="Minimum stake" options={STAKES} value={prefs.stake} onChange={(stake) => setPrefs({ ...prefs, stake })} suffix=" USDC" />
+          <Segment label="Weekly intro cap" options={CAPS} value={prefs.cap} onChange={(cap) => setPrefs({ ...prefs, cap })} />
+        </div>
+        <div className="mt-4">
+          <p className="text-[13px] text-ink-muted">Agent mode</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <ModeButton active={prefs.mode === "builtin"} onClick={() => setPrefs({ ...prefs, mode: "builtin" })}>
+              Built-in Pairc agent
+            </ModeButton>
+            <ModeButton active={prefs.mode === "mcp"} onClick={() => setPrefs({ ...prefs, mode: "mcp" })}>
+              ChatGPT or Claude via MCP
+            </ModeButton>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={activate}
+          className="mt-8 inline-flex min-h-11 items-center rounded-full bg-surface-dark px-6 text-[14px] font-medium text-white"
+        >
+          Activate My Agent on Arc
+        </button>
+        {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
+        {prefs.mode === "mcp" ? (
+          <pre className="mt-4 overflow-x-auto rounded-md border border-border-subtle bg-surface-subtle p-4 font-mono text-[12px] text-ink-secondary">
 {`cd service
-npm install
 PAIRC_API_URL=http://127.0.0.1:3000 npm start`}
-      </pre>
-      <p className="text-sm text-white/55">{t.agentNote}</p>
+          </pre>
+        ) : null}
+      </section>
+
+      <aside className="h-fit rounded-xl border border-border-subtle bg-surface p-5 shadow-card lg:sticky lg:top-24">
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ AGENT MANDATE }"}</p>
+        <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{name || "Your agent"}</h2>
+        <p className="text-[13px] text-ink-muted">{role}</p>
+        <p className="mt-4 text-[13px] text-ink-muted">Offers</p>
+        <p className="text-[15px] leading-[1.55] text-ink-secondary">{mandate.offer}</p>
+        <p className="mt-3 text-[13px] text-ink-muted">Seeks</p>
+        <p className="text-[15px] leading-[1.55] text-ink-secondary">{mandate.seek}</p>
+        <dl className="mt-4 space-y-1 font-mono text-[12px] tabular text-ink-secondary">
+          <div className="flex justify-between"><dt>Stake floor</dt><dd>${prefs.stake}.00 USDC</dd></div>
+          <div className="flex justify-between"><dt>Weekly cap</dt><dd>{prefs.cap}</dd></div>
+        </dl>
+        <p className="mt-4 rounded-md bg-surface-subtle px-3 py-2 text-[13px] text-ink-secondary">
+          Your raw notes and contact handle stay private until both sides click Accept.
+        </p>
+      </aside>
     </div>
+  );
+}
+
+function Segment({
+  label,
+  options,
+  value,
+  onChange,
+  suffix = "",
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  suffix?: string;
+}) {
+  return (
+    <div>
+      <p className="text-[13px] text-ink-muted">{label}</p>
+      <div className="mt-2 flex rounded-md border border-border-subtle bg-surface p-1">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onChange(option)}
+            className={`flex-1 rounded-sm py-1 font-mono text-[12px] tabular ${value === option ? "bg-surface-dark text-white" : "text-ink-secondary"}`}
+          >
+            {option}
+            {suffix}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ModeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-md border px-3 py-2 text-left text-[13px] ${active ? "border-ink-primary bg-surface-subtle" : "border-border-subtle bg-surface"}`}
+    >
+      {children}
+    </button>
   );
 }

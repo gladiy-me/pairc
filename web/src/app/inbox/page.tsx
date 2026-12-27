@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useCopy } from "@/components/LocaleProvider";
+import { useEffect, useMemo, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { PaircMark } from "@/components/PaircMark";
+import { shortHash } from "@/lib/format";
 
 type Item = {
   id: string;
   demo: boolean;
+  scoreA: number;
+  scoreB: number;
   myStatus: string;
   theirStatus: string;
   myRationale: string;
@@ -14,10 +18,14 @@ type Item = {
   other: { displayName: string; role: string; offer: string; demo: boolean };
 };
 
+type Filter = "proposed" | "mutual" | "archived";
+
 export default function InboxPage() {
-  const t = useCopy();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<Filter>("proposed");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [mobileDetail, setMobileDetail] = useState(false);
 
   async function load() {
     const res = await fetch("/api/inbox");
@@ -33,6 +41,38 @@ export default function InboxPage() {
     load();
   }, []);
 
+  const visible = useMemo(() => {
+    const list = items ?? [];
+    if (filter === "proposed") return list.filter((item) => item.myStatus === "pending");
+    if (filter === "mutual") return list.filter((item) => item.myStatus === "accepted" && item.theirStatus === "accepted");
+    return list.filter((item) => item.myStatus === "declined" || item.myStatus === "spam" || (item.myStatus === "accepted" && item.theirStatus !== "accepted"));
+  }, [items, filter]);
+
+  const current = visible.find((item) => item.id === selected) ?? visible[0] ?? null;
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      const index = visible.findIndex((item) => item.id === current?.id);
+      if (event.key === "j" || event.key === "J") {
+        const next = visible[Math.min(visible.length - 1, index + 1)];
+        if (next) setSelected(next.id);
+      }
+      if (event.key === "k" || event.key === "K") {
+        const prev = visible[Math.max(0, index - 1)];
+        if (prev) setSelected(prev.id);
+      }
+      if ((event.key === "a" || event.key === "A") && current?.myStatus === "pending") {
+        document.getElementById("accept-intro")?.focus();
+      }
+      if ((event.key === "d" || event.key === "D") && current?.myStatus === "pending") {
+        document.getElementById("decline-intro")?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible, current]);
+
   async function decide(proposalId: string, decision: string) {
     await fetch("/api/inbox/respond", {
       method: "POST",
@@ -42,58 +82,190 @@ export default function InboxPage() {
     await load();
   }
 
+  const counts = {
+    proposed: (items ?? []).filter((item) => item.myStatus === "pending").length,
+    mutual: (items ?? []).filter((item) => item.myStatus === "accepted" && item.theirStatus === "accepted").length,
+  };
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">{t.inboxTitle}</h1>
-      <p className="text-sm text-white/60">{t.stakeNote}</p>
-      {error ? <p className="text-sm text-red-300">{error}</p> : null}
-      {items && items.length === 0 ? <p className="text-white/60">{t.inboxEmpty}</p> : null}
-      <div className="space-y-3">
-        {items?.map((item) => (
-          <article key={item.id} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-medium">{item.other.displayName}</h2>
-              <span className="text-xs text-white/50">{item.other.role}</span>
-              {item.demo || item.other.demo ? (
-                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-100">{t.sample}</span>
-              ) : null}
-            </div>
-            <p className="mt-2 text-sm text-white/75">{item.other.offer}</p>
-            <p className="mt-2 text-sm text-[#b9d4ff]">{item.myRationale}</p>
-            <p className="mt-2 font-mono text-[11px] text-white/35">{item.commitment.slice(0, 18)}…</p>
-            {item.myStatus === "pending" ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => decide(item.id, "accepted")} className="rounded-full bg-[#3d8bfd] px-3 py-1.5 text-sm">
-                  {t.accept}
-                </button>
-                <button type="button" onClick={() => decide(item.id, "declined")} className="rounded-full border border-white/15 px-3 py-1.5 text-sm">
-                  {t.decline}
-                </button>
-                <button type="button" onClick={() => decide(item.id, "spam")} className="rounded-full border border-red-300/30 px-3 py-1.5 text-sm text-red-200">
-                  {t.spam}
-                </button>
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-white/80">
-                {item.myStatus === "accepted"
-                  ? t.statusAccepted
-                  : item.myStatus === "spam"
-                    ? t.statusSpam
-                    : item.myStatus === "declined"
-                      ? t.statusDeclined
-                      : t.statusPending}
-                {item.myStatus === "accepted" && item.theirStatus !== "accepted" ? ` · ${t.pendingThem}` : ""}
-              </p>
-            )}
-            {item.revealedContact ? (
-              <p className="mt-3 text-sm text-emerald-200">
-                {t.revealed} {item.revealedContact}
-              </p>
-            ) : null}
-            {item.demo ? <p className="mt-2 text-xs text-white/45">{t.demoNote}</p> : null}
-          </article>
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ INBOX }"}</p>
+          <h1 className="mt-2 font-serif text-[28px] tracking-[-0.015em] sm:text-[36px]">Proposed intros</h1>
+        </div>
+        <p className="hidden font-mono text-[12px] text-ink-muted md:block">A Accept · D Decline · J/K Move</p>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        {(
+          [
+            ["proposed", `Proposed (${counts.proposed})`],
+            ["mutual", `Mutual matches (${counts.mutual})`],
+            ["archived", "Archived"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setFilter(id);
+              setMobileDetail(false);
+            }}
+            className={`rounded-full px-3 py-1.5 text-[13px] font-medium ${filter === id ? "bg-surface-dark text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+          >
+            {label}
+          </button>
         ))}
       </div>
+
+      {error ? <p className="mt-4 text-[14px] text-signal-terracotta">{error}</p> : null}
+
+      {items && visible.length === 0 ? (
+        <p className="mt-8 max-w-xl text-[15px] leading-[1.55] text-ink-secondary">
+          {filter === "proposed"
+            ? "Your inbox is quiet. Save your agent and it will only surface a fit when both sides would say yes."
+            : "Nothing in this view yet."}
+        </p>
+      ) : null}
+
+      <div className="mt-6 grid overflow-hidden rounded-xl border border-border-subtle bg-surface md:grid-cols-[360px_1fr]">
+        <div className={`${mobileDetail ? "hidden md:block" : "block"} border-border-subtle md:border-r`}>
+          {visible.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setSelected(item.id);
+                setMobileDetail(true);
+              }}
+              className={`flex w-full items-start gap-3 border-b border-border-subtle p-4 text-left ${current?.id === item.id ? "bg-surface-subtle" : "bg-surface"}`}
+            >
+              <Avatar name={item.other.displayName} size={36} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-[14px] font-medium">{item.other.displayName}</span>
+                  {item.myStatus === "pending" ? <span className="h-1.5 w-1.5 rounded-full bg-signal-terracotta" /> : null}
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] text-ink-muted">{item.other.role}</span>
+                <span className="mt-1 block truncate text-[13px] text-ink-secondary">{item.myRationale}</span>
+              </span>
+              <span className="font-mono text-[11px] tabular text-arc-blue">$10 USDC</span>
+            </button>
+          ))}
+        </div>
+
+        <div className={`${mobileDetail ? "block" : "hidden md:block"} p-5 pb-28 sm:p-6 md:pb-6`}>
+          {current ? (
+            <IntroDetail
+              item={current}
+              onBack={() => setMobileDetail(false)}
+              onDecide={decide}
+            />
+          ) : (
+            <p className="text-[15px] text-ink-secondary">Select an intro to review it.</p>
+          )}
+        </div>
+      </div>
     </div>
+  );
+}
+
+function IntroDetail({
+  item,
+  onBack,
+  onDecide,
+}: {
+  item: Item;
+  onBack: () => void;
+  onDecide: (id: string, decision: string) => void;
+}) {
+  const score = Math.round((Number(item.scoreA) + Number(item.scoreB)) / 2);
+  return (
+    <article>
+      <button type="button" onClick={onBack} className="mb-4 text-[13px] text-ink-secondary md:hidden">
+        Back to inbox
+      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <PaircMark size={28} active={item.myStatus === "accepted" && item.theirStatus === "accepted"} />
+        <div>
+          <h2 className="text-[18px] font-medium tracking-[-0.015em]">You and {item.other.displayName}</h2>
+          <p className="text-[13px] text-ink-muted">{item.other.role}</p>
+        </div>
+        {item.demo ? <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">Sample</span> : null}
+        <span className="rounded-full bg-match-emerald-tint px-2 py-0.5 font-mono text-[12px] tabular text-match-emerald">
+          Fit {Number.isFinite(score) ? score : "—"}
+        </span>
+      </div>
+
+      <section className="mt-6">
+        <h3 className="text-[14px] font-medium">Why both agents said yes</h3>
+        <ul className="mt-2 space-y-2 text-[15px] leading-[1.55] text-ink-secondary">
+          <li>{item.myRationale}</li>
+          <li>{item.other.displayName} offers: {item.other.offer}</li>
+          <li>Contacts stay private until both people accept.</li>
+        </ul>
+      </section>
+
+      <details className="mt-5 rounded-md border border-border-subtle bg-surface-subtle px-4 py-3">
+        <summary className="cursor-pointer text-[14px] font-medium">Agent negotiation summary</summary>
+        <p className="mt-2 text-[13px] leading-[1.45] text-ink-secondary">
+          Your agent scored this pair at {item.scoreA}. The other agent scored it at {item.scoreB}. A proposal appears only when both agents would accept.
+        </p>
+      </details>
+
+      <section className="mt-5 rounded-lg border border-arc-blue/20 bg-arc-blue-tint p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="font-mono text-[16px] font-medium tabular text-arc-blue">$10.00 USDC refundable stake</p>
+            <p className="mt-1 max-w-md text-[13px] leading-[1.45] text-ink-secondary">
+              The protocol rule: the stake returns if you accept, decline, or let it time out. Mark it spam and the recipient receives the stake, minus a capped fee.
+            </p>
+          </div>
+          <p className="font-mono text-[12px] tabular text-ink-muted">Escrow {shortHash(item.commitment)}</p>
+        </div>
+        <p className="mt-2 text-[12px] text-ink-muted">Preview only. Arc testnet contracts are not deployed yet, so no USDC moves in this demo.</p>
+      </section>
+
+      {item.myStatus === "pending" ? (
+        <div className="sticky bottom-[4.75rem] z-10 mt-6 flex flex-wrap gap-2 border-t border-border-subtle bg-surface py-3 md:bottom-0">
+          <button
+            id="accept-intro"
+            type="button"
+            onClick={() => onDecide(item.id, "accepted")}
+            className="inline-flex min-h-11 items-center rounded-full bg-match-emerald px-6 text-[14px] font-medium text-white hover:bg-match-emerald-hover"
+          >
+            Accept Intro
+          </button>
+          <button
+            id="decline-intro"
+            type="button"
+            onClick={() => onDecide(item.id, "declined")}
+            className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-5 text-[14px] font-medium"
+          >
+            Decline
+          </button>
+          <button
+            type="button"
+            onClick={() => onDecide(item.id, "spam")}
+            className="inline-flex min-h-11 items-center rounded-full border border-signal-terracotta/30 px-5 text-[14px] font-medium text-signal-terracotta"
+          >
+            Mark spam
+          </button>
+        </div>
+      ) : (
+        <p className="mt-6 text-[14px] text-ink-secondary">
+          {item.myStatus === "accepted" ? "Accepted" : item.myStatus === "spam" ? "Marked spam" : "Declined"}
+          {item.myStatus === "accepted" && item.theirStatus !== "accepted" ? " · Waiting on the other side" : ""}
+        </p>
+      )}
+
+      {item.revealedContact ? (
+        <p className="mt-3 text-[14px] text-match-emerald">Both of you said yes. Contact: {item.revealedContact}</p>
+      ) : null}
+      {item.demo ? (
+        <p className="mt-2 text-[12px] text-ink-muted">Sample personas accept when you do, so the reveal can be shown. A real match still needs both people.</p>
+      ) : null}
+    </article>
   );
 }

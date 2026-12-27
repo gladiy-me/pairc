@@ -1,0 +1,59 @@
+export type Locale = "ru" | "en";
+
+export type Profile = {
+  id: string;
+  ownerKey: string;
+  displayName: string;
+  role: string;
+  offer: string;
+  seek: string;
+  contact: string;
+  wallet: string;
+  agentId: string;
+  locale: Locale;
+  demo: boolean;
+};
+
+export type ProposalStatus = "pending" | "accepted" | "declined" | "spam";
+
+export type Proposal = {
+  id: string;
+  profileA: string;
+  profileB: string;
+  scoreA: number;
+  scoreB: number;
+  rationaleA: string;
+  rationaleB: string;
+  commitment: string;
+  statusA: ProposalStatus;
+  statusB: ProposalStatus;
+  demo: boolean;
+};
+
+export type MatchScore = {
+  score: number;
+  rationale: string;
+  wouldAccept: boolean;
+};
+
+export type Bounty = {
+  id: string;
+  ownerKey: string;
+  posterProfile: string;
+  brief: string;
+  needCommitment: string;
+  amountUsdc: string;
+  status: string;
+  connectorName: string;
+  matchSummary: string;
+  demo: boolean;
+};
+
+export type Reputation = {
+  profileId: string;
+  accepted: number;
+  declined: number;
+  spam: number;
+  expired: number;
+  uniqueCounterparties: number;
+};

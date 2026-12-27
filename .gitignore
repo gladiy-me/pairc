@@ -1,0 +1,24 @@
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/deployments/*.local.json
+
+# Node
+node_modules/
+web/.next/
+web/out/
+service/dist/
+.pglite/
+web/.pglite/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+.deployer-key
+.deployer-key.tmp
+
+# OS
+.DS_Store

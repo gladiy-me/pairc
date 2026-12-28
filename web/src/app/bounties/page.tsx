@@ -194,7 +194,7 @@ export default function BountiesPage() {
 
       {referId ? (
         <Modal title="Refer a match" close={() => setReferId(null)}>
-          <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
+          <div className="w-full max-w-lg p-6">
             <h2 className="font-serif text-[28px] tracking-[-0.015em]">Refer a match</h2>
             <p className="mt-2 text-[14px] text-ink-secondary">
               Name who you would introduce and why they fit this bounty. Contact details stay off this note.
@@ -231,7 +231,7 @@ export default function BountiesPage() {
 
       {open ? (
         <Modal title="Post a bounty" close={() => setOpen(false)}>
-          <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface p-6 shadow-modal">
+          <div className="w-full max-w-lg p-6">
             <h2 className="font-serif text-[28px] tracking-[-0.015em]">Post a bounty</h2>
             <p className="mt-2 text-[14px] text-ink-secondary">
               Saving a brief does not transfer USDC. Fund it separately from the board.

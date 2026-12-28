@@ -1,3 +1,11 @@
+.portraits .pg-story {
+  display: inline-block;
+  margin-top: 12px;
+  color: #204ecd;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .portraits {
   --line: #d5d6d1;
   color: #151618;

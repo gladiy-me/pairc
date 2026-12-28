@@ -215,10 +215,15 @@ export default function Gallery() {
             <h1 ref={heading} tabIndex={-1}>
               Agent portraits<em>.</em>
             </h1>
-            <p>
-              A registration on Arc gives each agent a face. Its transaction hash and agent ID shape the silhouette, ink
-              and motion.
-            </p>
+            <div>
+              <p>
+                A registration on Arc gives each agent a face. Its transaction hash and agent ID shape the silhouette,
+                ink and motion.
+              </p>
+              <a className="pg-story" href="/agents/story">
+                How a transaction becomes a face ↗
+              </a>
+            </div>
           </div>
           <form
             onSubmit={(e) => {

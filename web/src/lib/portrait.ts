@@ -52,7 +52,8 @@ export const samples: Origin[] = [1059, 1268, 2014, 3117, 4021, 5076, 6018, 7214
 }));
 export const inks = ["#047fc7", "#e41977", "#e49a00", "#131313", "#462ccc", "#079967", "#ff5422"];
 
-export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, reveal: number) {
+export type Layer = "full" | "outline" | "type" | number;
+export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, reveal: number, layer: Layer = "full") {
   const { sin, cos, hypot, atan2 } = Math;
   const w = ctx.canvas.width;
   ctx.setTransform(w / 224, 0, 0, w / 224, w / 2, w / 2);
@@ -93,14 +94,24 @@ export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, revea
         0.18 * sin(u * 0.1 + v * 0.062 + q.pattern - a) +
         0.08 * cos(u * 0.52 - v * 0.64 + a * 0.6);
       const idx = Math.max(2, Math.min(8, Math.floor(light * 9)));
-      ctx.fillStyle = inks[tone];
+      if (typeof layer === "number" && tone !== layer) continue;
+      if (layer === "outline" && r < edge - 5) continue;
+      ctx.fillStyle = layer === "type" || layer === "outline" ? inks[3] : inks[tone];
       const f = Math.min(1, Math.max(0, reveal * 1.6 - mix(col, row) * 0.6)),
         off = (1 - f) ** 2;
       if (!f) continue;
       const glyph = off > 0.02 ? q.seed[2 + Math.floor(mix(col, row) * 64)] : q.texture[idx];
       ctx.globalAlpha = Math.min(1, f * 3) * (r > edge - 2 ? 0.5 : 1);
-      ctx.fillText(glyph, x * (1 - off) + off * (mix(row, col) * 210 - 105), y * (1 - off) + off * 5 * sin(col));
+      ctx.fillText(
+        layer === "outline" ? "+" : glyph,
+        x * (1 - off) + off * (mix(row, col) * 210 - 105),
+        y * (1 - off) + off * 5 * sin(col),
+      );
     }
+  if (typeof layer === "number" && layer !== 3) {
+    ctx.restore();
+    return;
+  }
   ctx.globalAlpha = Math.max(0, (reveal - 0.8) * 5);
   ctx.fillStyle = "#111";
   if (reveal >= 1) ctx.globalAlpha = 1;

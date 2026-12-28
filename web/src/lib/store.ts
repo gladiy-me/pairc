@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { negotiate } from "./match";
 import { isErc8004AgentId } from "./agentId";
+import { preservedAgentId } from "./agentIdPreserve";
 import { canDisputeSpam, recordedSpamStatus, type DisputeStatus } from "./grief";
 import { DEMO_BOUNTIES, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
 import {
@@ -161,7 +162,7 @@ export async function refreshMissingProposalScores(): Promise<number> {
     const a = profiles.find((profile) => profile.id === row.profile_a);
     const b = profiles.find((profile) => profile.id === row.profile_b);
     if (!a || !b) continue;
-    const result = await negotiate(mapProfile(a), mapProfile(b));
+    const result = await negotiate(mapProfile(a), mapProfile(b), undefined, await reputationPair(mapProfile(a), mapProfile(b)));
     if (!result.propose) continue;
     await sql(
       `update proposals
@@ -209,16 +210,17 @@ export async function upsertProfile(
     seek: string;
     contact: string;
     wallet: string;
-    agentId: string;
+    agentId?: string;
     locale: Locale;
   },
 ): Promise<Profile> {
   await ensureSeed();
-  if (input.agentId && !isErc8004AgentId(input.agentId)) {
-    throw new Error("Agent id must be an ERC-8004 decimal token id.");
-  }
   const id = `user:${ownerKey}`;
   const existing = await getProfileByOwner(ownerKey);
+  const agentId = preservedAgentId(input.agentId, existing?.agentId);
+  if (agentId && !isErc8004AgentId(agentId)) {
+    throw new Error("Agent id must be an ERC-8004 decimal token id.");
+  }
   const wallet = input.wallet || existing?.wallet || "";
   await sql(
     `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo, updated_at)
@@ -242,7 +244,7 @@ export async function upsertProfile(
       input.seek.slice(0, 800),
       input.contact.slice(0, 120),
       wallet.slice(0, 80),
-      input.agentId.slice(0, 78),
+      agentId.slice(0, 78),
       input.locale,
     ],
   );
@@ -275,7 +277,9 @@ export async function runMatching(ownerKey: string): Promise<Proposal[]> {
   const width = llmConcurrency();
   for (let index = 0; index < pending.length; index += width) {
     const batch = pending.slice(index, index + width);
-    const results = await Promise.all(batch.map(async (other) => ({ other, result: await negotiate(me, other) })));
+    const results = await Promise.all(
+      batch.map(async (other) => ({ other, result: await negotiate(me, other, undefined, await reputationPair(me, other)) })),
+    );
     for (const { other, result } of results) {
       if (!result.propose) continue;
       const id = randomUUID();
@@ -311,17 +315,45 @@ async function ensureDisputeSample(me: Profile): Promise<void> {
   const other = await getProfile(otherId);
   if (!other) return;
   const id = `sample-spam-dispute:${me.id}`;
-  const existing = await sql<{ id: string }>("select id from proposals where id = $1", [id]);
-  if (existing[0]) return;
   const rationale =
-    "Sample sent intro. The recipient marked it spam before their agent accepted the fit, so a slash is held and you can dispute it.";
+    "Demo example, not a real dispute. This sample intro was marked spam before the recipient agent accepted the fit, so a slash is held and you can try the dispute flow.";
   await sql(
     `insert into proposals
       (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, commitment, status_a, status_b, demo, agent_accepted, dispute_status)
      values ($1,$2,$3,$4,$5,$6,$7,$8,'accepted','spam',true,false,'')
-     on conflict (id) do nothing`,
+     on conflict (id) do update set
+       rationale_a = excluded.rationale_a,
+       rationale_b = excluded.rationale_b,
+       demo = true`,
     [id, me.id, other.id, 84, 81, rationale, rationale, commitmentFor(["sample-spam-dispute", me.id, other.id])],
   );
+}
+
+async function reputationPair(a: Profile, b: Profile) {
+  const [left, right] = await Promise.all([
+    a.agentId ? onchainReputationForAgent(a.agentId) : Promise.resolve(null),
+    b.agentId ? onchainReputationForAgent(b.agentId) : Promise.resolve(null),
+  ]);
+  return {
+    a: left
+      ? {
+          accepted: left.accepted,
+          declined: left.declined,
+          spam: left.spam,
+          expired: left.expired,
+          uniqueCounterparties: left.uniqueCounterparties,
+        }
+      : null,
+    b: right
+      ? {
+          accepted: right.accepted,
+          declined: right.declined,
+          spam: right.spam,
+          expired: right.expired,
+          uniqueCounterparties: right.uniqueCounterparties,
+        }
+      : null,
+  };
 }
 
 export async function inboxFor(ownerKey: string): Promise<

@@ -7,11 +7,30 @@
   letter-spacing: -0.058em;
   padding-bottom: 0.11em;
 }
-.pair-lockup svg {
+.pair-mark {
   width: 1.04em;
   height: 1.04em;
   transform: translateY(0.075em);
   overflow: visible;
+  flex: none;
+}
+.pair-i {
+  position: relative;
+}
+.pair-stem {
+  display: inline-block;
+}
+.pair-tittle {
+  --mark-w: 0.17em;
+  position: absolute;
+  left: 0.1394em;
+  width: var(--mark-w);
+  height: calc(var(--mark-w) * 100 / 120);
+  bottom: 0.87em;
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+  shape-rendering: geometricPrecision;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pair-meet .pair-left {
@@ -21,6 +40,14 @@
   .pair-meet .pair-right {
     --spread: 16px;
     --spring: -2.4px;
+  }
+  .pair-tittle.pair-meet .pair-left {
+    --spread: calc(var(--mark-w) * -0.16);
+    --spring: calc(var(--mark-w) * 0.03);
+  }
+  .pair-tittle.pair-meet .pair-right {
+    --spread: calc(var(--mark-w) * 0.16);
+    --spring: calc(var(--mark-w) * -0.03);
   }
   .pair-meet rect {
     animation: pair-meet 1050ms both;

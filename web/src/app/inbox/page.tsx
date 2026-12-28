@@ -208,7 +208,7 @@ export default function InboxPage() {
                 <span className="mt-2 block text-[12px] font-medium text-brand md:hidden">Open intro</span>
               </span>
               <span className="flex flex-col items-end gap-2">
-                <span className="font-mono text-[11px] tabular text-arc-blue">Offchain</span>
+                <span className="font-mono text-[11px] tabular text-arc-blue">{item.demo ? "Sample" : "Arc Testnet"}</span>
                 <span className="text-[16px] leading-none text-ink-muted md:hidden" aria-hidden="true">
                   ›
                 </span>
@@ -284,7 +284,9 @@ function IntroDetail({
             <p className="mt-1 max-w-md text-[13px] leading-[1.45] text-ink-secondary">
               {item.agentAccepted
                 ? "Your agent accepted the fit. Marking spam here records a decline. Manage any separate stake in Arc Testnet escrow."
-                : "This sample was marked spam before the recipient agent accepted the fit. Half the stake stays held, the rest returns to the sender, and the sender can dispute the mark. The recipient is not paid."}
+                : item.demo
+                  ? "This sample was marked spam before the recipient agent accepted the fit. Half the stake stays held, the rest returns to the sender, and the sender can dispute the mark. The recipient is not paid."
+                  : "This intro was marked spam before the recipient agent accepted the fit. A separate Arc Testnet stake may still be held. The recipient is not paid."}
             </p>
           </div>
           <p className="font-mono text-[12px] tabular text-ink-muted">Commitment {shortHash(item.commitment)}</p>
@@ -341,7 +343,9 @@ function IntroDetail({
           ) : null}
           {item.theirStatus === "spam" ? (
             <p className="text-[13px] leading-[1.45] text-ink-secondary">
-              In this example, the sender can request review. No funds are held here.
+              {item.demo
+                ? "In this example, the sender can request review. No funds are held here."
+                : "The sender can request review. Any held stake is managed in Arc Testnet escrow."}
             </p>
           ) : null}
           {item.canDispute ? (

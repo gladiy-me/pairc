@@ -67,7 +67,7 @@ USDC has two decimal conventions on Arc. Native gas uses 18 decimals. The ERC-20
 
 The four Pairc contracts above are verified on the Arc testnet explorer. The app reads these addresses from `web/src/lib/deployments.arc.json`, and `PAIRC_INTRO_ESCROW`, `PAIRC_BOUNTY_ESCROW`, `PAIRC_REPUTATION`, and `PAIRC_CONFIG` override them when set.
 
-Circle developer-controlled wallets are used when `CIRCLE_API_KEY` and `CIRCLE_ENTITY_SECRET` are set. If those keys are absent, Pairc keeps a local wallet and does not call Circle.
+Circle wallet creation is opt-in from My Agent. It runs only when `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET`, and `CIRCLE_WALLET_SET_ID` are set. If those values are absent, Pairc keeps the connected wallet and does not call Circle.
 
 ## Local setup
 

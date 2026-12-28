@@ -10,8 +10,10 @@ import {
   getAddress,
   isHex,
   keccak256,
+  parseAbi,
   parseEventLogs,
   toBytes,
+  zeroAddress,
   zeroHash,
   type Hex,
 } from "viem";
@@ -23,9 +25,9 @@ const money = (n: bigint) => formatUnits(n, 6) + " USDC";
 const date = (n: bigint) => new Date(Number(n) * 1000).toLocaleString();
 const button =
   "rounded-full border border-brand/40 px-4 py-3 text-sm text-brand hover:bg-brand-tint disabled:opacity-50";
-type Props = { kind: "intro" | "bounty"; contract: string; initialAmount: string; commitment: string };
+type Props = { kind: "intro" | "bounty"; contract: string; config: string; initialAmount: string; commitment: string };
 
-export function Desk({ kind, contract, initialAmount, commitment }: Props) {
+export function Desk({ kind, contract, config, initialAmount, commitment }: Props) {
   const intro = kind === "intro";
   const target = getAddress(contract);
   const { address, chainId } = useAccount();
@@ -85,7 +87,16 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
         /* Optional local shortcut. */
       }
     }
-    return { row, id, now: block.timestamp, block: block.number };
+    let validator = "";
+    if (intro && config) {
+      validator = await client.readContract({
+        address: getAddress(config),
+        abi: parseAbi(["function validator() view returns (address)"]),
+        functionName: "validator",
+        blockNumber: block.number,
+      });
+    }
+    return { row, id, now: block.timestamp, block: block.number, validator };
   }
 
   async function run(task: () => Promise<void>) {
@@ -198,7 +209,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
     );
   }
 
-  function details({ row, id, now, block }: NonNullable<typeof loaded>) {
+  function details({ row, id, now, block, validator }: NonNullable<typeof loaded>) {
     const expired = row.expiresAt <= now;
     const mine = (a: string) => a.toLowerCase() === address?.toLowerCase();
     const action = (
@@ -210,6 +221,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
         | "disputeSpam"
         | "finalizeSpam"
         | "expireDispute"
+        | "syncValidation"
         | "expire"
         | "cancel"
         | "confirmMatch"
@@ -275,6 +287,43 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
                   ? action("finalizeSpam", "Finalize penalty")
                   : mine(row.requester) && action("disputeSpam", "Dispute penalty"))}
               {row.status === 6 && now >= row.disputeDeadline && action("expireDispute", "Refund unresolved dispute")}
+              {row.status === 6 && validator && mine(validator) && (
+                <>
+                  <button
+                    className={button}
+                    disabled={!active}
+                    onClick={() =>
+                      run(() =>
+                        send(
+                          "Uphold dispute · intro #" + id,
+                          encodeFunctionData({ abi: escrow, functionName: "resolveDispute", args: [id, true] }),
+                          false,
+                          id,
+                        ),
+                      )
+                    }
+                  >
+                    Uphold dispute
+                  </button>
+                  <button
+                    className={button}
+                    disabled={!active}
+                    onClick={() =>
+                      run(() =>
+                        send(
+                          "Overturn dispute · intro #" + id,
+                          encodeFunctionData({ abi: escrow, functionName: "resolveDispute", args: [id, false] }),
+                          false,
+                          id,
+                        ),
+                      )
+                    }
+                  >
+                    Overturn dispute
+                  </button>
+                  {action("syncValidation", "Sync validation")}
+                </>
+              )}
             </div>
           </>
         ) : (
@@ -292,7 +341,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
               <p>
                 Connector {row.connector}
                 <br />
-                Counterparty {row.counterparty === "0x0000000000000000000000000000000000000000" ? "Waiting for the poster" : row.counterparty}{" "}
+                Counterparty {row.counterparty === zeroAddress ? "Waiting for the poster" : row.counterparty}{" "}
                 {row.counterpartyConfirmed && "✓"}
                 <br />
                 Match commitment {row.matchCommitment}

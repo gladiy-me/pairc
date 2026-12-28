@@ -18,6 +18,8 @@ export const escrow = parseAbi([
   "function disputeSpam(uint256)",
   "function finalizeSpam(uint256)",
   "function expireDispute(uint256)",
+  "function resolveDispute(uint256,bool)",
+  "function syncValidation(uint256)",
   "function expire(uint256)",
   "event IntroOpened(uint256 indexed id,address indexed requester,address indexed recipient,uint256 requesterAgentId,uint256 recipientAgentId,bytes32 commitment,uint256 stake,uint64 expiresAt)",
   "event BountyPosted(uint256 indexed id,address indexed poster,bytes32 needCommitment,uint256 amount,uint64 expiresAt)",

@@ -11,6 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       key={JSON.stringify(params)}
       kind={intro ? "intro" : "bounty"}
       contract={intro ? config.introEscrow : config.bountyEscrow}
+      config={config.config}
       initialAmount={params.amount || (intro ? "10" : "")}
       commitment={params.commitment || ""}
     />

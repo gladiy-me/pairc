@@ -42,7 +42,7 @@ flowchart LR
 | --- | --- |
 | `contracts/` | Stake escrow, bounty escrow, reputation recorder, timelocked fees |
 | `web/` | Profile, inbox, bounties, reputation, Arc wallet connect |
-| `service/` | MCP server so another assistant can act as your agent |
+| `service/` | Optional local stdio MCP server. The hosted endpoint is `/api/mcp` in the web app |
 | `scripts/` | Deployer helper and Arc testnet deploy |
 
 Offer, seek, chat, bounty briefs, and contact handles stay offchain. The chain stores agent ids, settlement addresses, commitment hashes, amounts, and outcomes.
@@ -97,17 +97,58 @@ env -u DATABASE_URL npm run dev
 
 Open http://127.0.0.1:3000.
 
-MCP server, with the app already running:
+Hosted MCP, with the app already running. Open My Agent, choose Connect your agent, and create a personal token. The token is shown once. Pairc stores only a hash.
+
+```text
+https://pairc.vercel.app/api/mcp
+```
+
+Locally the same endpoint is `http://127.0.0.1:3000/api/mcp`. Send `Authorization: Bearer <token>`.
+
+Connect Claude in three steps:
+
+1. Sign in to Pairc, open Connect your agent, and create a token. Leave “Allow my agent to answer intros” off unless you want the agent to record yes or no.
+2. In Claude, add a custom connector for the hosted MCP URL.
+3. Sign in with OAuth, or paste `Authorization: Bearer <token>` if the client asks for a header.
+
+Claude Desktop can use the JSON snippet from the dialog. Claude Code:
+
+```bash
+claude mcp add --transport http pairc https://pairc.vercel.app/api/mcp --header "Authorization: Bearer <token>"
+```
+
+Cursor `mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "pairc": {
+      "url": "https://pairc.vercel.app/api/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, and `pairc_draft_bounty`. `pairc_respond_intro` appears only when that token allows answering intros, and it records an offchain yes or no. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
+
+Claude.ai custom connectors can also use OAuth. Pairc publishes protected-resource metadata, authorization-server metadata, dynamic client registration, and PKCE. The consent screen asks before connecting and leaves intro replies off by default.
+
+The older local stdio server still works with a 24-hour read key:
 
 ```bash
 cd service
-# Issue a 24-hour read key from My Agent and set PAIRC_AGENT_TOKEN in the client environment.
+# Issue a 24-hour read key from Connect your agent and set PAIRC_AGENT_TOKEN.
 PAIRC_API_URL=http://127.0.0.1:3000 node src/mcp.mjs
 ```
 
 Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit.
-
-The MCP server exposes profile and inbox reads plus local drafts. Only the user submits changes in Pairc. No payment or signing tool is available.
 
 ## Environment
 
@@ -123,6 +164,8 @@ Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate
 | `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
 | `CIRCLE_WALLET_SET_ID` | No | Required for opt-in provisioning through My Agent. |
 | `CRON_SECRET` | No | Protects `/api/cron/sync`. If unset, the cron route stays disabled. Vercel sends `Authorization: Bearer $CRON_SECRET`. |
+| `PAIRC_ORIGIN` | Yes on a deployed host | Canonical HTTPS origin. The hosted MCP URL and OAuth metadata are built from it, for example `https://pairc.vercel.app`. |
+| `PAIRC_MCP_RATE_LIMIT` | No | Hosted MCP requests allowed per token per minute. Defaults to 60. |
 | `PAIRC_RPC_URL` | No | Arc RPC for the chain indexer. Defaults to `https://rpc.testnet.arc.io`. |
 | `CHAIN_SYNC_CONFIRMATIONS` | No | Confirmed-block lag before the indexer writes events. Defaults to 3. |
 

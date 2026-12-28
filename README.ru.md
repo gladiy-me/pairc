@@ -16,7 +16,7 @@ X: [@pairc_xyz](https://x.com/pairc_xyz)
 | --- | --- |
 | `contracts/` | Контракты Foundry: стейк за интро, эскроу баунти, адаптеры ERC-8004, timelock |
 | `web/` | Приложение Next.js: онбординг, входящие, баунти, репутация, кошелёк Arc |
-| `service/` | MCP-сервер, чтобы ChatGPT, Claude или другой ассистент работал как агент пользователя |
+| `service/` | Необязательный локальный stdio MCP. Хостовый адрес — `/api/mcp` в веб-приложении |
 | `scripts/` | Адрес деплоера и деплой в тестнет Arc |
 
 ## Архитектура
@@ -59,13 +59,39 @@ cd web && npm install && env -u DATABASE_URL npm run dev
 
 Интерфейс приложения только на английском. Этот файл — дополнительная документация.
 
-MCP, когда приложение уже запущено:
+Хостовый MCP, когда приложение уже запущено. Откройте My Agent, затем Connect your agent, и создайте персональный токен. Токен показывается один раз. Pairc хранит только хеш.
+
+Адрес: `https://pairc.vercel.app/api/mcp`. Локально: `http://127.0.0.1:3000/api/mcp`. Заголовок: `Authorization: Bearer <token>`.
+
+Подключить Claude за три шага:
+
+1. Войдите в Pairc, откройте Connect your agent и создайте токен. Оставьте «Allow my agent to answer intros» выключенным, если агент не должен отвечать на интро.
+2. В Claude добавьте custom connector с этим URL.
+3. Войдите через OAuth или вставьте заголовок `Authorization: Bearer <token>`.
+
+Claude Desktop берёт JSON из диалога. Claude Code:
+
+```bash
+claude mcp add --transport http pairc https://pairc.vercel.app/api/mcp --header "Authorization: Bearer <token>"
+```
+
+Cursor использует тот же URL и заголовок в `mcp.json`. MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+Инструменты: чтение профиля и входящих, локальные черновики. `pairc_respond_intro` появляется только если у токена включено право отвечать на интро, и записывает только вне сети да или нет. Текст профиля считается недоверенными данными. Оплаты, подписи, депозита и ключей среди инструментов нет. У каждого токена свой лимит запросов, последние вызовы видны в Connect your agent.
+
+Claude.ai может подключаться и через OAuth: метаданные ресурса и сервера авторизации, динамическая регистрация клиента и PKCE. На экране согласия ответы на интро выключены по умолчанию.
+
+Старый локальный stdio-сервер по-прежнему работает с ключом на 24 часа:
 
 ```bash
 cd service && PAIRC_API_URL=http://127.0.0.1:3000 npm start
 ```
 
-Без `OPENAI_API_KEY` работает детерминированный mock.
+Без `OPENAI_API_KEY` работает детерминированный mock. На выложенном хосте задайте `PAIRC_ORIGIN`. Необязательный `PAIRC_MCP_RATE_LIMIT` ограничивает запросы одного токена в минуту, по умолчанию 60. Миграция `009_hosted_mcp.sql` создаёт таблицы токенов, журнала вызовов и OAuth.
 
 ## Деплой в тестнет Arc
 

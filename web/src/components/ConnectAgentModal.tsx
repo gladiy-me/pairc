@@ -32,34 +32,44 @@ function Access({ close }: { close: () => void }) {
   }
   return (
     <Modal title="Connect your agent" close={close}>
-      <div className="space-y-4 p-6 text-sm">
-        <h2 className="font-serif text-3xl">Connect your agent</h2>
-        <p>
+      <div className="space-y-4 p-5 text-sm sm:p-6">
+        <h2 className="font-serif text-[28px] leading-tight">Connect your agent</h2>
+        <p className="leading-[1.5]">
           Allow one MCP client to read your profile text and inbox summaries for 24 hours. Contacts and wallet keys stay
           private. The assistant can draft changes locally. You review and submit them in Pairc.
         </p>
-        <p>
+        <p className="break-words leading-[1.5]">
           In your local stdio client, run node with the absolute path to service/src/mcp.mjs. Set PAIRC_API_URL to the
           Pairc origin and PAIRC_AGENT_TOKEN to the secret below.
         </p>
-        <button className="rounded-full bg-brand px-4 py-3 text-white" disabled={busy} onClick={() => change("grant")}>
+        <button
+          className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-white"
+          disabled={busy}
+          onClick={() => change("grant")}
+        >
           Issue or replace read key
         </button>
         <p role="status">{message}</p>
         {token && (
           <input
-            className="w-full border p-2"
+            className="min-h-11 w-full rounded-md border border-border-subtle px-3 font-mono text-[16px]"
             aria-label="Read key"
             readOnly
             value={token}
             onFocus={(e) => e.target.select()}
           />
         )}
-        <div className="flex justify-between">
-          <button disabled={busy} onClick={() => change("revoke")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-4"
+            disabled={busy}
+            onClick={() => change("revoke")}
+          >
             Revoke access
           </button>
-          <button onClick={close}>Close</button>
+          <button className="inline-flex min-h-11 items-center rounded-full border border-border-strong px-4" onClick={close}>
+            Close
+          </button>
         </div>
       </div>
     </Modal>

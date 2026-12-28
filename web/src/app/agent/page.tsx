@@ -156,10 +156,10 @@ export default function AgentPage() {
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="I ship a mobile USDC wallet on Arc. Looking for a growth marketer who has launched mobile apps."
-            className="mt-1 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary outline-none"
+            className="mt-1 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[16px] text-ink-primary outline-none"
           />
         </label>
-        <button type="button" onClick={draft} className="mt-2 text-[14px] font-medium text-arc-blue">
+        <button type="button" onClick={draft} className="mt-2 inline-flex min-h-11 items-center text-[14px] font-medium text-arc-blue">
           Draft from this note
         </button>
 
@@ -169,7 +169,7 @@ export default function AgentPage() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary"
+              className="mt-1 min-h-11 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[16px] text-ink-primary"
             />
           </label>
           <label className="text-[13px] text-ink-muted">
@@ -177,7 +177,7 @@ export default function AgentPage() {
             <input
               value={contact}
               onChange={(e) => setContact(e.target.value)}
-              className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] text-ink-primary"
+              className="mt-1 min-h-11 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[16px] text-ink-primary"
             />
           </label>
         </div>
@@ -190,7 +190,7 @@ export default function AgentPage() {
                 key={item}
                 type="button"
                 onClick={() => setRole(item)}
-                className={`rounded-full border px-3 py-1 text-[13px] ${role === item ? "border-brand bg-brand text-white" : "border-border-subtle bg-surface text-ink-secondary"}`}
+                className={`inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] ${role === item ? "border-brand bg-brand text-white" : "border-border-subtle bg-surface text-ink-secondary"}`}
               >
                 {item}
               </button>
@@ -199,7 +199,7 @@ export default function AgentPage() {
           <textarea
             value={offer}
             onChange={(e) => setOffer(e.target.value)}
-            className="mt-3 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px]"
+            className="mt-3 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[16px]"
           />
         </fieldset>
 
@@ -209,7 +209,7 @@ export default function AgentPage() {
             value={seek}
             onChange={(e) => setSeek(e.target.value)}
             placeholder="Mobile growth marketer who scaled a consumer fintech app past 50k users"
-            className="mt-2 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[15px] font-normal"
+            className="mt-2 min-h-24 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 text-[16px] font-normal"
           />
         </label>
 
@@ -244,7 +244,7 @@ export default function AgentPage() {
           <button
             type="button"
             onClick={() => setConnectOpen(true)}
-            className="mt-3 text-[14px] font-medium text-brand"
+            className="mt-3 inline-flex min-h-11 items-center text-[14px] font-medium text-brand"
           >
             Connect your agent
           </button>
@@ -256,7 +256,7 @@ export default function AgentPage() {
             value={agentId}
             onChange={(event) => setAgentId(event.target.value.trim())}
             placeholder="Decimal token id, including 0"
-            className="mt-1 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-[15px] text-ink-primary"
+            className="mt-1 min-h-11 w-full rounded-md border border-border-subtle bg-surface px-3 py-2 font-mono text-[16px] text-ink-primary"
           />
         </label>
 
@@ -276,11 +276,15 @@ export default function AgentPage() {
           <h2 className="font-medium">Circle agent wallet · Arc Testnet</h2>
           <p>Pairc controls this test wallet. Your connected wallet signs escrow transactions.</p>
           {circle ? (
-            <a className="break-all text-brand underline" href={"https://explorer.testnet.arc.io/address/" + circle}>
-              {circle}
+            <a
+              className="inline-flex min-h-11 items-center font-mono text-brand underline"
+              href={"https://explorer.testnet.arc.io/address/" + circle}
+              title={circle}
+            >
+              {circle.slice(0, 6)}…{circle.slice(-4)}
             </a>
           ) : available ? (
-            <button className="rounded-full border px-4 py-3" disabled={creating} onClick={provision}>
+            <button className="inline-flex min-h-11 items-center rounded-full border px-4" disabled={creating} onClick={provision}>
               {creating ? "Creating…" : "Create test wallet"}
             </button>
           ) : (
@@ -341,7 +345,7 @@ function Segment({
             key={option}
             type="button"
             onClick={() => onChange(option)}
-            className={`flex-1 rounded-sm py-1 font-mono text-[12px] tabular ${value === option ? "bg-brand text-white" : "text-ink-secondary"}`}
+            className={`min-h-11 flex-1 rounded-sm font-mono text-[12px] tabular ${value === option ? "bg-brand text-white" : "text-ink-secondary"}`}
           >
             {option}
             {suffix}
@@ -365,7 +369,7 @@ function ModeButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md border px-3 py-2 text-left text-[13px] ${active ? "border-brand bg-brand-tint text-brand" : "border-border-subtle bg-surface"}`}
+      className={`min-h-11 rounded-md border px-3 py-2 text-left text-[13px] ${active ? "border-brand bg-brand-tint text-brand" : "border-border-subtle bg-surface"}`}
     >
       {children}
     </button>

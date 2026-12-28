@@ -19,7 +19,7 @@ export function SettlementNote({
         {demo ? "Sample only. No USDC moves." : "Offchain record. Check the escrow ID separately for payment status."}
       </p>
       {!demo && (
-        <Link className="inline-block py-2 text-brand underline" href={"/escrow?" + params}>
+        <Link className="inline-flex min-h-11 items-center text-brand underline" href={"/escrow?" + params}>
           Review on Arc Testnet ↗
         </Link>
       )}

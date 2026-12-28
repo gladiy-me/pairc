@@ -97,7 +97,7 @@ export function NegotiationCanvas() {
           <button
             type="button"
             onClick={() => setRun((value) => value + 1)}
-            className="mt-3 text-[13px] font-medium text-ink-secondary underline-offset-2 hover:underline"
+            className="mt-3 inline-flex min-h-11 min-w-11 items-center text-[13px] font-medium text-ink-secondary underline-offset-2 hover:underline"
           >
             Replay
           </button>

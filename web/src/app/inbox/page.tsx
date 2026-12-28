@@ -152,7 +152,7 @@ export default function InboxPage() {
               setFilter(id);
               setMobileDetail(false);
             }}
-            className={`rounded-full px-3 py-1.5 text-[13px] font-medium ${filter === id ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-medium ${filter === id ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
           >
             {label}
           </button>
@@ -217,7 +217,7 @@ export default function InboxPage() {
           ))}
         </div>
 
-        <div className={`${mobileDetail ? "block" : "hidden md:block"} p-5 pb-28 sm:p-6 md:pb-6`}>
+        <div className={`${mobileDetail ? "block" : "hidden md:block"} p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6`}>
           {current ? (
             <IntroDetail item={current} onBack={() => setMobileDetail(false)} onDecide={decide} onDispute={dispute} />
           ) : (
@@ -243,7 +243,7 @@ function IntroDetail({
   const score = Math.round((Number(item.scoreA) + Number(item.scoreB)) / 2);
   return (
     <article>
-      <button type="button" onClick={onBack} className="mb-4 text-[13px] text-ink-secondary md:hidden">
+      <button type="button" onClick={onBack} className="mb-4 inline-flex min-h-11 items-center text-[14px] text-ink-secondary md:hidden">
         Back to inbox
       </button>
       <div className="flex flex-wrap items-center gap-3">
@@ -270,7 +270,7 @@ function IntroDetail({
       </section>
 
       <details className="mt-5 rounded-md border border-border-subtle bg-surface-subtle px-4 py-3">
-        <summary className="cursor-pointer text-[14px] font-medium">Agent negotiation summary</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-medium">Agent negotiation summary</summary>
         <p className="mt-2 text-[13px] leading-[1.45] text-ink-secondary">
           Your agent scored this pair at {item.scoreA}. The other agent scored it at {item.scoreB}. A proposal appears
           only when both agents would accept.
@@ -278,7 +278,7 @@ function IntroDetail({
       </details>
 
       <section className="mt-5 rounded-lg border border-arc-blue/20 bg-arc-blue-tint p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="font-mono text-[16px] font-medium tabular text-arc-blue">Stake preview</p>
             <p className="mt-1 max-w-md text-[13px] leading-[1.45] text-ink-secondary">
@@ -289,13 +289,15 @@ function IntroDetail({
                   : "This intro was marked spam before the recipient agent accepted the fit. A separate Arc Testnet stake may still be held. The recipient is not paid."}
             </p>
           </div>
-          <p className="font-mono text-[12px] tabular text-ink-muted">Commitment {shortHash(item.commitment)}</p>
+          <p className="shrink-0 whitespace-nowrap font-mono text-[12px] tabular text-ink-muted" title={item.commitment}>
+            Commitment {shortHash(item.commitment)}
+          </p>
         </div>
         <SettlementNote kind="intro" demo={item.demo} commitment={item.commitment} />
       </section>
 
       {item.myStatus === "pending" ? (
-        <div className="sticky bottom-[4.75rem] z-10 mt-6 flex flex-wrap gap-2 border-t border-border-subtle bg-surface py-3 md:bottom-0">
+        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 mt-6 flex flex-wrap gap-2 border-t border-border-subtle bg-surface py-3 lg:bottom-0">
           <button
             id="accept-intro"
             type="button"

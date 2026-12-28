@@ -35,7 +35,7 @@ export function ReputationProfile({ row }: { row: ReputationRow }) {
           <Avatar name={row.profile.displayName} size={48} />
           <div>
             <h2 className="text-[18px] font-medium tracking-[-0.015em]">
-              <Link href={`/agent/${encodeURIComponent(row.profile.id)}`} className="hover:underline">
+              <Link href={`/agent/${encodeURIComponent(row.profile.id)}`} className="inline-flex min-h-11 items-center hover:underline">
                 {row.profile.displayName}
               </Link>
             </h2>

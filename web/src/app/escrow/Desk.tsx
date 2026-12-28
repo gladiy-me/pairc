@@ -24,7 +24,12 @@ import { units } from "@/lib/money";
 const money = (n: bigint) => formatUnits(n, 6) + " USDC";
 const date = (n: bigint) => new Date(Number(n) * 1000).toLocaleString();
 const button =
-  "rounded-full border border-brand/40 px-4 py-3 text-sm text-brand hover:bg-brand-tint disabled:opacity-50";
+  "inline-flex min-h-11 items-center rounded-full border border-brand/40 px-4 py-3 text-sm text-brand hover:bg-brand-tint disabled:opacity-50";
+
+function middle(value: string) {
+  if (value.length <= 14) return value;
+  return value.slice(0, 6) + "…" + value.slice(-4);
+}
 type Props = { kind: "intro" | "bounty"; contract: string; config: string; initialAmount: string; commitment: string };
 
 export function Desk({ kind, contract, config, initialAmount, commitment }: Props) {
@@ -56,7 +61,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
     <label className="block text-sm">
       {label}
       <input
-        className="mt-1 block w-full rounded-md border border-border-strong bg-canvas p-3"
+        className="mt-1 block min-h-11 w-full rounded-md border border-border-strong bg-canvas p-3 text-[16px]"
         autoComplete="off"
         readOnly={!!commitment && (name === "commitment" || (!intro && name === "amount" && Boolean(initialAmount)))}
         value={values[name] ?? ""}
@@ -246,7 +251,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
       </button>
     );
     return (
-      <section className="mt-5 space-y-3 break-all rounded-lg bg-brand-tint p-5 text-sm">
+      <section className="mt-5 space-y-3 break-words rounded-lg bg-brand-tint p-4 text-sm sm:p-5">
         <h2 className="text-xl">
           {(intro ? introStates : bountyStates)[row.status]} · #{String(id)}
         </h2>
@@ -259,11 +264,11 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
               Stake {money(row.stake)} · Held penalty {money(row.slashHeld)}
             </p>
             <p>
-              Requester {row.requester}
+              Requester <span title={row.requester}>{middle(row.requester)}</span>
               <br />
-              Recipient {row.recipient}
+              Recipient <span title={row.recipient}>{middle(row.recipient)}</span>
               <br />
-              Commitment {row.commitment}
+              Commitment <span title={row.commitment}>{middle(row.commitment)}</span>
             </p>
             {row.disputeDeadline > 0n && <p>Dispute deadline {date(row.disputeDeadline)}</p>}
             <div className="flex flex-wrap gap-2">
@@ -333,18 +338,23 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
               {money(row.amount - (row.amount * BigInt(row.feeBps)) / 10000n)}
             </p>
             <p>
-              Poster {row.poster} {row.posterConfirmed && "✓"}
+              Poster <span title={row.poster}>{middle(row.poster)}</span> {row.posterConfirmed && "✓"}
               <br />
-              Brief commitment {row.needCommitment}
+              Brief commitment <span title={row.needCommitment}>{middle(row.needCommitment)}</span>
             </p>
             {row.status >= 2 && row.status !== 4 && (
               <p>
-                Connector {row.connector}
+                Connector <span title={row.connector}>{middle(row.connector)}</span>
                 <br />
-                Counterparty {row.counterparty === zeroAddress ? "Waiting for the poster" : row.counterparty}{" "}
+                Counterparty{" "}
+                {row.counterparty === zeroAddress ? (
+                  "Waiting for the poster"
+                ) : (
+                  <span title={row.counterparty}>{middle(row.counterparty)}</span>
+                )}{" "}
                 {row.counterpartyConfirmed && "✓"}
                 <br />
-                Match commitment {row.matchCommitment}
+                Match commitment <span title={row.matchCommitment}>{middle(row.matchCommitment)}</span>
               </p>
             )}
             {expired && (row.status === 1 || row.status === 2) && action("refundExpired", "Refund expired bounty")}
@@ -420,30 +430,35 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <h1 className="font-serif text-4xl">Arc Testnet escrow</h1>
+      <h1 className="font-serif text-[32px] leading-tight sm:text-4xl">Arc Testnet escrow</h1>
       <p>
         Test USDC only. These wallet actions are separate from inbox decisions and the offchain board. Keep the escrow
         ID to resume later.
       </p>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-2">
         {["bounty", "intro"].map((k) => (
-          <Link className={kind === k ? "font-bold underline" : "text-brand"} key={k} href={"/escrow?kind=" + k}>
+          <Link
+            className={`inline-flex min-h-11 items-center ${kind === k ? "font-bold underline" : "text-brand"}`}
+            key={k}
+            href={"/escrow?kind=" + k}
+          >
             {k === "intro" ? "Intro stakes" : "Bounties"}
           </Link>
         ))}
       </div>
       <a
-        className="block break-all text-sm text-brand underline"
+        className="inline-flex min-h-11 items-center font-mono text-sm text-brand underline"
         href={explorerAddress(target)}
         target="_blank"
         rel="noreferrer"
+        title={target}
       >
-        {target}
+        {middle(target)}
       </a>
       {!active && <p>Connect an Arc Testnet wallet to sign. Anyone can look up a record.</p>}
       <fieldset disabled={busy} className="space-y-5">
         <section className="rounded-xl border border-border-subtle bg-surface p-5">
-          <div className="flex items-end gap-3">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
             {field("id", "Existing " + kind + " ID")}
             <button
               className={button}
@@ -463,7 +478,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
           open={Boolean(commitment) && !loaded}
           className="rounded-xl border border-border-subtle bg-surface p-5"
         >
-          <summary className="cursor-pointer font-medium">Fund a new {kind} · 24 hours</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">Fund a new {kind} · 24 hours</summary>
           <div className="mt-4 space-y-4">
             {field("amount", "Test USDC")}
             {field("commitment", "Commitment hash from Pairc")}
@@ -497,10 +512,10 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
           </div>
         </details>
       </fieldset>
-      <div role="status" className="sticky bottom-20 break-words rounded-lg bg-canvas text-sm md:bottom-4">
+      <div role="status" className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] break-words rounded-lg bg-canvas text-sm lg:bottom-4">
         {notice}
         {hash && (
-          <a className="block text-brand underline" target="_blank" rel="noreferrer" href={explorerTx(hash)}>
+          <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noreferrer" href={explorerTx(hash)}>
             View transaction ↗
           </a>
         )}

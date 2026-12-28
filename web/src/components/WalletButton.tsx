@@ -144,12 +144,12 @@ export function WalletButton() {
           type="button"
           disabled={isPending}
           onClick={onConnect}
-          className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[14px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-brand-hover"
+          className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           {needsSignIn ? "Sign in with wallet" : "Connect Wallet"}
         </button>
         {missing ? (
-          <p className="absolute right-0 top-12 z-30 w-64 rounded-md border border-border-subtle bg-surface p-3 text-[13px] text-ink-secondary shadow-card">
+          <p className="absolute right-0 top-12 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-md border border-border-subtle bg-surface p-3 text-[13px] text-ink-secondary shadow-card">
             No browser wallet found. Install one and switch it to Arc Testnet.
           </p>
         ) : null}
@@ -164,7 +164,7 @@ export function WalletButton() {
           type="button"
           disabled={signing}
           onClick={() => void signIn()}
-          className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-hover"
+          className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-hover"
         >
           {signing ? "Waiting for signature…" : "Sign in with wallet"}
         </button>
@@ -172,7 +172,7 @@ export function WalletButton() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 text-[13px] font-medium text-ink-primary"
+        className="inline-flex min-h-11 max-w-[min(100%,14rem)] items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 text-[13px] font-medium text-ink-primary"
         aria-expanded={open}
       >
         <span className={`h-2 w-2 rounded-full ${onArc ? "bg-match-emerald" : "bg-live"}`} />
@@ -180,11 +180,11 @@ export function WalletButton() {
         <span className="font-mono text-ink-muted tabular">{shortAddress(address)}</span>
       </button>
       {open ? (
-        <div className="absolute right-0 top-12 z-30 w-72 rounded-xl border border-border-subtle bg-surface p-4 shadow-modal">
+        <div className="absolute right-0 top-12 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border-subtle bg-surface p-4 shadow-modal">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ ARC TESTNET }"}</p>
           <p className="mt-2 font-mono text-[18px] font-medium tabular text-ink-primary">{usdc}</p>
           <p className="mt-1 text-[12px]">
-            <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="font-mono tabular text-arc-blue hover:underline">
+            <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-mono tabular text-arc-blue hover:underline">
               {shortAddress(address)}
             </a>
           </p>
@@ -202,7 +202,7 @@ export function WalletButton() {
             <button
               type="button"
               onClick={() => void ensureArc()}
-              className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full bg-arc-blue text-[14px] font-medium text-white hover:bg-arc-blue-hover"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-arc-blue text-[14px] font-medium text-white hover:bg-arc-blue-hover"
             >
               Switch to Arc Testnet
             </button>
@@ -211,7 +211,7 @@ export function WalletButton() {
             href="https://faucet.circle.com"
             target="_blank"
             rel="noreferrer"
-            className="mt-3 block text-[13px] text-arc-blue"
+            className="mt-3 inline-flex min-h-11 items-center text-[13px] text-arc-blue"
           >
             Get test USDC
           </a>
@@ -220,7 +220,7 @@ export function WalletButton() {
               type="button"
               disabled={signing}
               onClick={() => void signIn()}
-              className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full bg-brand text-[14px] font-medium text-white hover:bg-brand-hover"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand text-[14px] font-medium text-white hover:bg-brand-hover"
             >
               {signing ? "Waiting for signature…" : "Sign in with wallet"}
             </button>
@@ -235,7 +235,7 @@ export function WalletButton() {
                 window.dispatchEvent(new Event("pairc:auth"));
               });
             }}
-            className="mt-3 text-[13px] text-ink-secondary"
+            className="mt-3 inline-flex min-h-11 items-center text-[13px] text-ink-secondary"
           >
             Disconnect
           </button>

@@ -33,8 +33,22 @@ export default function AgentProfilePage() {
       <div className="mt-6">
         <ReputationProfile row={row} />
       </div>
-      <section className="mt-6 overflow-hidden rounded-xl border border-border-subtle bg-surface">
-        <div className="grid grid-cols-[1fr_1.2fr_1fr] border-b border-border-subtle px-4 py-3 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+      <section className="mt-6 space-y-3 sm:hidden">
+        {[
+          ["Intro settled", "Accepted", row.accepted],
+          ["Intro closed", "Declined", row.declined],
+          ["Stake marked", "Spam", row.spam],
+          ["Intro timed out", "Expired", row.expired],
+        ].map(([event, outcome, count]) => (
+          <article key={String(event)} className="rounded-xl border border-border-subtle bg-surface px-4 py-3">
+            <p className="text-[15px] font-medium">{event}</p>
+            <p className="mt-1 text-[14px] text-ink-secondary">{outcome}</p>
+            <p className="mt-1 font-mono text-[14px] tabular">{count}</p>
+          </article>
+        ))}
+      </section>
+      <section className="mt-6 hidden overflow-hidden rounded-xl border border-border-subtle bg-surface sm:block">
+        <div className="grid grid-cols-[1.2fr_1fr_0.6fr] border-b border-border-subtle px-4 py-3 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
           <span>Event</span>
           <span>Outcome</span>
           <span>Count</span>
@@ -45,7 +59,7 @@ export default function AgentProfilePage() {
           ["Stake marked", "Spam", row.spam],
           ["Intro timed out", "Expired", row.expired],
         ].map(([event, outcome, count]) => (
-          <div key={String(event)} className="grid grid-cols-[1fr_1.2fr_1fr] border-b border-border-subtle px-4 py-3 text-[14px] last:border-b-0">
+          <div key={String(event)} className="grid grid-cols-[1.2fr_1fr_0.6fr] gap-3 border-b border-border-subtle px-4 py-3 text-[14px] last:border-b-0">
             <span>{event}</span>
             <span className="text-ink-secondary">{outcome}</span>
             <span className="font-mono tabular">{count}</span>

@@ -1,8 +1,9 @@
 import { headers } from "next/headers";
-import Link from "next/link";
+import { AuthorizeResume } from "@/components/AuthorizeResume";
 import { readViewer } from "@/lib/viewer";
 import { readClient } from "@/lib/oauth";
 import { readAuthorizeQuery } from "@/lib/oauthAuthorize";
+import { authorizeReturnPath } from "@/lib/oauthReturn";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function AuthorizePage({
   const request = new Request(`${proto}://${host}/oauth/authorize?${params.toString()}`, { headers: headerList });
   const query = await readAuthorizeQuery(request, params);
   const viewer = await readViewer(request);
+  const returnPath = authorizeReturnPath(params);
 
   if ("error" in query) {
     return (
@@ -36,14 +38,13 @@ export default async function AuthorizePage({
   if (!viewer.verified) {
     return (
       <main className="mx-auto max-w-lg px-4 py-10">
+        <AuthorizeResume />
         <h1 className="text-[28px] font-medium tracking-[-0.03em]">Sign in to Pairc</h1>
         <p className="mt-3 text-sm leading-[1.5]">
-          Sign in with your wallet on Pairc, then return to this page to allow {client?.clientName || "this agent"} to
-          connect.
+          Sign in with the wallet button above. Pairc keeps this consent URL, so you return here to allow{" "}
+          {client?.clientName || "this agent"} after sign-in.
         </p>
-        <Link className="mt-4 inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-white" href="/">
-          Open Pairc
-        </Link>
+        <p className="mt-4 break-all font-mono text-[13px] text-ink-secondary">{returnPath}</p>
       </main>
     );
   }
@@ -72,9 +73,19 @@ export default async function AuthorizePage({
           Off by default. When on, the agent can record yes or no on a pending intro. It still cannot sign, pay, or move
           funds.
         </p>
-        <button className="inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-white" type="submit">
-          Allow access
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button className="inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-white" type="submit" name="approve" value="yes">
+            Allow access
+          </button>
+          <button
+            className="inline-flex min-h-12 items-center rounded-full border border-border-strong px-5"
+            type="submit"
+            name="approve"
+            value="no"
+          >
+            Deny
+          </button>
+        </div>
       </form>
     </main>
   );

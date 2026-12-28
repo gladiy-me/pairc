@@ -95,6 +95,12 @@ test("hosted MCP tokens authenticate, scope, gate intro replies, and rate limit"
   const listedText = await listed.text();
   assert.match(listedText, /pairc_get_profile/);
   assert.match(listedText, /pairc_list_inbox/);
+  assert.match(listedText, /pairc_find_matches/);
+  assert.match(listedText, /pairc_get_intro/);
+  assert.match(listedText, /pairc_get_intro_escrow_status/);
+  assert.match(listedText, /pairc_list_bounties/);
+  assert.match(listedText, /pairc_get_reputation/);
+  assert.match(listedText, /readOnlyHint/);
   assert.doesNotMatch(listedText, /pairc_respond_intro/);
 
   assert.deepEqual(toolNamesFor({ ownerKey: "mcp:alice", tokenId: alice.id, allowRespond: false }).includes("pairc_respond_intro"), false);

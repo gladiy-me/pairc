@@ -18,6 +18,14 @@ type CallRow = {
   createdAt: string;
 };
 
+type ConnectionRow = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  allowRespond: boolean;
+  refreshExpiresAt: string;
+};
+
 export function ConnectAgentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return open ? <Access close={onClose} /> : null;
 }
@@ -44,6 +52,7 @@ function snippet(kind: "desktop" | "code" | "cursor", url: string, token: string
 function Access({ close }: { close: () => void }) {
   const [mcpUrl, setMcpUrl] = useState("");
   const [tokens, setTokens] = useState<TokenRow[]>([]);
+  const [connections, setConnections] = useState<ConnectionRow[]>([]);
   const [calls, setCalls] = useState<CallRow[]>([]);
   const [name, setName] = useState("My agent");
   const [allowRespond, setAllowRespond] = useState(false);
@@ -59,6 +68,13 @@ function Access({ close }: { close: () => void }) {
     setMcpUrl(data.mcpUrl || "");
     setTokens(data.tokens || []);
     setCalls(data.calls || []);
+    const grants = await fetch("/api/oauth/grants");
+    if (grants.ok) {
+      const grantData = await grants.json();
+      setConnections(grantData.connections || []);
+    } else {
+      setConnections([]);
+    }
   }
 
   useEffect(() => {
@@ -85,6 +101,26 @@ function Access({ close }: { close: () => void }) {
       } else {
         setMessage("Permission updated.");
       }
+      await load();
+    } catch {
+      setMessage("Could not change agent access. Check your sign-in and retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function postConnection(body: Record<string, unknown>) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/oauth/grants", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      setMessage(data.revoked ? "Connection revoked." : "Permission updated.");
       await load();
     } catch {
       setMessage("Could not change agent access. Check your sign-in and retry.");
@@ -227,6 +263,36 @@ function Access({ close }: { close: () => void }) {
           <pre className="overflow-x-auto rounded-2xl bg-surface-subtle p-3 font-mono text-[12px] leading-[1.4]">
             {snippet("cursor", mcpUrl, freshToken)}
           </pre>
+        </div>
+
+        <div className="space-y-2">
+          <h3 className="font-medium">Connected agents</h3>
+          {connections.length === 0 && <p className="text-ink-muted">No OAuth connections yet.</p>}
+          {connections.map((connection) => (
+            <div key={connection.id} className="rounded-[24px] bg-surface p-4 shadow-card">
+              <p className="font-medium">{connection.clientName}</p>
+              <p className="mt-1 text-[13px] text-ink-muted">OAuth connection</p>
+              <label className="mt-2 flex items-start gap-2 leading-[1.5] text-ink-secondary">
+                <input
+                  className="mt-1"
+                  type="checkbox"
+                  checked={connection.allowRespond}
+                  disabled={busy}
+                  onChange={(e) =>
+                    postConnection({ action: "permission", id: connection.id, allowRespond: e.target.checked })
+                  }
+                />
+                Allow responding to intros
+              </label>
+              <button
+                className="mt-3 inline-flex min-h-12 items-center rounded-full border border-border-strong px-4"
+                disabled={busy}
+                onClick={() => postConnection({ action: "revoke", id: connection.id })}
+              >
+                Revoke
+              </button>
+            </div>
+          ))}
         </div>
 
         <div className="space-y-2">

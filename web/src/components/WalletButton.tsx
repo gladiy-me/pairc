@@ -6,6 +6,7 @@ import { createSiweMessage } from "viem/siwe";
 import { useAccount, useBalance, useConnect, useDisconnect, useReadContract, useSignMessage, useSwitchChain } from "wagmi";
 import { ARC_USDC, NATIVE_USDC_DECIMALS, USDC_DECIMALS, arcTestnet, explorerAddress } from "@/lib/chain";
 import { formatUsdc, shortAddress } from "@/lib/format";
+import { safeAuthorizeReturnPath } from "@/lib/oauthReturn";
 
 const erc20Balance = [
   {
@@ -146,6 +147,14 @@ export function WalletButton() {
       setNeedsSignIn(false);
       setSignedIn(true);
       window.dispatchEvent(new Event("pairc:auth"));
+      const returnTo = safeAuthorizeReturnPath(new URLSearchParams(window.location.search).get("returnTo") || "");
+      if (returnTo) {
+        window.location.assign(returnTo);
+        return;
+      }
+      if (window.location.pathname === "/oauth/authorize") {
+        window.location.reload();
+      }
     } catch (error) {
       setSignError(error instanceof Error ? error.message : "Wallet sign-in failed.");
     } finally {

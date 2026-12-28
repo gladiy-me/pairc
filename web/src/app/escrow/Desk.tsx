@@ -24,7 +24,7 @@ import { units } from "@/lib/money";
 const money = (n: bigint) => formatUnits(n, 6) + " USDC";
 const date = (n: bigint) => new Date(Number(n) * 1000).toLocaleString();
 const button =
-  "inline-flex min-h-11 items-center rounded-full border border-brand/40 px-4 py-3 text-sm text-brand hover:bg-brand-tint disabled:opacity-50";
+  "inline-flex min-h-12 items-center rounded-full border border-brand/40 px-4 py-3 text-sm text-brand hover:bg-brand-tint disabled:opacity-50";
 
 function middle(value: string) {
   if (value.length <= 14) return value;
@@ -61,7 +61,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
     <label className="block text-sm">
       {label}
       <input
-        className="mt-1 block min-h-11 w-full rounded-md border border-border-strong bg-canvas p-3 text-[16px]"
+        className="mt-1 block min-h-12 w-full rounded-md border border-border-strong bg-canvas p-3 text-[16px]"
         autoComplete="off"
         readOnly={!!commitment && (name === "commitment" || (!intro && name === "amount" && Boolean(initialAmount)))}
         value={values[name] ?? ""}
@@ -435,7 +435,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <h1 className="font-serif text-[32px] leading-tight sm:text-4xl">Arc Testnet escrow</h1>
+      <h1 className="text-[32px] font-medium leading-tight tracking-[-0.03em]">Arc Testnet escrow</h1>
       <p>
         Test USDC only. These wallet actions are separate from inbox decisions and the offchain board. Keep the escrow
         ID to resume later.
@@ -443,16 +443,16 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
       <div className="flex flex-wrap gap-2">
         {["bounty", "intro"].map((k) => (
           <Link
-            className={`inline-flex min-h-11 items-center ${kind === k ? "font-bold underline" : "text-brand"}`}
+            className={`inline-flex min-h-12 items-center ${kind === k ? "font-bold underline" : "text-brand"}`}
             key={k}
             href={"/escrow?kind=" + k}
           >
-            {k === "intro" ? "Intro stakes" : "Bounties"}
+            {k === "intro" ? "Intro deposits" : "Rewards"}
           </Link>
         ))}
       </div>
       <a
-        className="inline-flex min-h-11 items-center font-mono text-sm text-brand underline"
+        className="inline-flex min-h-12 items-center font-mono text-sm text-brand underline"
         href={explorerAddress(target)}
         target="_blank"
         rel="noreferrer"
@@ -483,7 +483,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
           open={Boolean(commitment) && !loaded}
           className="rounded-xl border border-border-subtle bg-surface p-5"
         >
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium">Fund a new {kind} · 24 hours</summary>
+          <summary className="flex min-h-12 cursor-pointer items-center font-medium">Fund a new {kind} · 24 hours</summary>
           <div className="mt-4 space-y-4">
             {field("amount", "Test USDC")}
             {field("commitment", "Commitment hash from Pairc")}
@@ -520,7 +520,7 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
       <div role="status" className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] break-words rounded-lg bg-canvas text-sm lg:bottom-4">
         {notice}
         {hash && (
-          <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noreferrer" href={explorerTx(hash)}>
+          <a className="inline-flex min-h-12 items-center text-brand underline" target="_blank" rel="noreferrer" href={explorerTx(hash)}>
             View transaction ↗
           </a>
         )}

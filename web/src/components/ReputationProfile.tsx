@@ -37,22 +37,23 @@ export function ReputationProfile({ row }: { row: ReputationRow }) {
   const spamRate = resolved === 0 ? 0 : Math.round((row.spam / resolved) * 100);
 
   return (
-    <article className="rounded-xl border border-border-subtle bg-surface p-5 shadow-card sm:p-6">
+    <article className="rounded-[28px] bg-surface p-5 shadow-card sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
           <Avatar name={row.profile.displayName} size={48} />
           <div>
             <h2 className="text-[18px] font-medium tracking-[-0.015em]">
-              <Link href={`/agent/${encodeURIComponent(row.profile.id)}`} className="inline-flex min-h-11 items-center hover:underline">
+              <Link href={`/agent/${encodeURIComponent(row.profile.id)}`} className="inline-flex min-h-12 items-center hover:underline">
                 {row.profile.displayName}
               </Link>
             </h2>
             <p className="text-[13px] text-ink-muted">{row.profile.role}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full bg-match-emerald-tint px-3 py-1 text-[12px] text-match-emerald">
+        <div className="flex items-center gap-2 rounded-full bg-surface-subtle px-3 py-1 text-[12px] text-ink-secondary">
           <ReputationNode size={14} />
-          <span className="font-mono tabular">{row.profile.agentId ? formatAgentId(row.profile.agentId) : "Agent unregistered"}</span>
+          <span>{row.accepted} successful intro{row.accepted === 1 ? "" : "s"}</span>
+          <span className="font-mono tabular">{row.profile.agentId ? formatAgentId(row.profile.agentId) : "Unregistered"}</span>
         </div>
       </div>
       <p className="mt-4 text-[15px] leading-[1.55] text-ink-secondary">{row.profile.offer}</p>

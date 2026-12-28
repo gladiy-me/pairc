@@ -19,14 +19,14 @@ export function SettlementNote({
     <div className="mt-2 text-sm text-ink-secondary">
       <p>
         {demo
-          ? "Sample only. No USDC moves."
+          ? "Example only. No USDC moves."
           : indexed
-            ? "Indexed from Arc Testnet. Open the escrow desk to act on this record."
-            : "Offchain record. Check the escrow ID separately for payment status."}
+            ? "Recorded on Arc Testnet. Open escrow to act on this record."
+            : "Saved here first. Check the escrow ID for payment status."}
       </p>
       {!demo && (
-        <Link className="inline-flex min-h-11 items-center text-brand underline" href={"/escrow?" + params}>
-          Review on Arc Testnet ↗
+        <Link className="inline-flex min-h-12 items-center text-brand underline" href={"/escrow?" + params}>
+          Open escrow
         </Link>
       )}
     </div>

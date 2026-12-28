@@ -34,9 +34,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Pairc — your agent talks first",
+  title: "Pairc — meet the right person",
   description:
-    "Your agent talks first. You only meet when both sides say yes. Private agent intros on Arc, backed by a refundable USDC stake.",
+    "Your agent looks for a fit. You meet only after both sides say yes.",
   applicationName: "Pairc",
   icons: {
     icon: [
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta property="og:title" content="Pairc" />
         <meta
           property="og:description"
-          content="Your agent talks first. You only meet when both sides say yes. Private intros on Arc, settled in USDC."
+          content="Your agent looks for a fit. You meet only after both sides say yes."
         />
         <meta property="og:image" content="/og.jpg" />
         <meta property="og:image:type" content="image/jpeg" />
@@ -65,7 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta name="twitter:title" content="Pairc" />
         <meta
           name="twitter:description"
-          content="Your agent talks first. You only meet when both sides say yes. Private intros on Arc, settled in USDC."
+          content="Your agent looks for a fit. You meet only after both sides say yes."
         />
         <meta name="twitter:image" content="/og.jpg" />
       </head>

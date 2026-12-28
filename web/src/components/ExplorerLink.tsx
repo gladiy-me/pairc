@@ -9,7 +9,7 @@ export function ExplorerAddress({ address, label }: { address: string; label?: s
       href={explorerAddress(address)}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-11 items-center font-mono tabular text-arc-blue hover:underline"
+      className="inline-flex min-h-12 items-center font-mono tabular text-arc-blue hover:underline"
     >
       {text}
     </a>
@@ -24,7 +24,7 @@ export function ExplorerTx({ hash }: { hash: string }) {
       href={explorerTx(hash)}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-11 items-center font-mono tabular text-arc-blue hover:underline"
+      className="inline-flex min-h-12 items-center font-mono tabular text-arc-blue hover:underline"
     >
       {text}
     </a>

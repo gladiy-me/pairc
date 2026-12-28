@@ -11,6 +11,19 @@ export function whyYouFit(rationale: string, offer: string): [string, string] {
   return [first, second];
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Hide a counterpart's name in rationale text without rewriting longer words. */
+export function hideName(text: string, name: string): string {
+  const first = name.split(" ")[0] ?? "";
+  let next = text;
+  if (name) next = next.replace(new RegExp(`\\b${escapeRegExp(name)}\\b`, "g"), "They");
+  if (first.length > 2) next = next.replace(new RegExp(`\\b${escapeRegExp(first)}\\b`, "g"), "This person");
+  return next;
+}
+
 export function trustLine(accepted: number | undefined): string {
   if (accepted === undefined) return "Trusted agent";
   return `Trusted agent · ${accepted} successful intro${accepted === 1 ? "" : "s"}`;

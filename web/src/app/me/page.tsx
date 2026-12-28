@@ -149,6 +149,20 @@ export default function MePage() {
       </button>
       {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
 
+      <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
+        <h2 className="text-[18px] font-medium tracking-[-0.02em]">Your own agent</h2>
+        <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
+          Connect ChatGPT with OAuth, or give Claude and Cursor a personal token. The hosted URL is ready after you sign in.
+        </p>
+        <button
+          type="button"
+          onClick={() => setConnectOpen(true)}
+          className="mt-4 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-[15px] font-medium text-white"
+        >
+          Connect ChatGPT or Claude
+        </button>
+      </section>
+
       <button type="button" onClick={() => setAdvanced((value) => !value)} className="mt-8 inline-flex min-h-12 items-center text-[15px] font-medium text-ink-secondary">
         {advanced ? "Hide advanced" : "Advanced"}
       </button>
@@ -197,9 +211,6 @@ export default function MePage() {
               ))}
             </div>
           </div>
-          <button type="button" onClick={() => setConnectOpen(true)} className="inline-flex min-h-12 items-center text-[15px] font-medium text-brand">
-            Connect an outside agent
-          </button>
           <div>
             <p className="text-[14px] font-medium">Agent wallet</p>
             <p className="mt-1 text-[14px] text-ink-secondary">Pairc can hold a test wallet. Your own wallet still signs deposits and rewards.</p>

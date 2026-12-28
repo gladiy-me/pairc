@@ -7,6 +7,7 @@ import { IntroCard, type IntroCardItem } from "@/components/IntroCard";
 import { SettlementNote } from "@/components/SettlementNote";
 import { explorerAddress, explorerTx } from "@/lib/chain";
 import { formatUsdc } from "@/lib/format";
+import { hideName } from "@/lib/introCopy";
 
 type InboxItem = {
   id: string;
@@ -450,14 +451,6 @@ function RewardsPanel({ items, signedIn }: { items: RewardItem[]; signedIn: bool
       </Link>
     </div>
   );
-}
-
-function hideName(text: string, name: string): string {
-  const first = name.split(" ")[0] ?? "";
-  let next = text;
-  if (name) next = next.replaceAll(name, "They");
-  if (first.length > 2) next = next.replaceAll(first, "This person");
-  return next;
 }
 
 function readStake(): string {

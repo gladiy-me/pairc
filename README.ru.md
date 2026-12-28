@@ -16,7 +16,7 @@ X: [@pairc_xyz](https://x.com/pairc_xyz)
 | --- | --- |
 | `contracts/` | Контракты Foundry: стейк за интро, эскроу баунти, адаптеры ERC-8004, timelock |
 | `web/` | Приложение Next.js: онбординг, входящие, баунти, репутация, кошелёк Arc |
-| `service/` | MCP-сервер, чтобы ChatGPT, Claude или другой ассистент работал как агент пользователя |
+| `service/` | Необязательный локальный stdio MCP. Хостовый адрес — `/api/mcp` в веб-приложении |
 | `scripts/` | Адрес деплоера и деплой в тестнет Arc |
 
 ## Архитектура
@@ -59,13 +59,47 @@ cd web && npm install && env -u DATABASE_URL npm run dev
 
 Интерфейс приложения только на английском. Этот файл — дополнительная документация.
 
-MCP, когда приложение уже запущено:
+Хостовый MCP, когда приложение уже запущено. Откройте Me, затем Connect ChatGPT or Claude. Токен показывается один раз. Pairc хранит только хеш.
+
+Адрес: `https://pairc.xyz/api/mcp`. Локально: `http://127.0.0.1:3000/api/mcp`. Claude и Cursor передают `Authorization: Bearer <token>`. ChatGPT входит через OAuth.
+
+Подключить ChatGPT:
+
+Актуальная справка OpenAI говорит добавлять свой MCP-сервер из Plugins. Developer mode больше не нужен. В документации это доступно для ChatGPT Business и Enterprise/Edu в веб-версии.
+
+1. Войдите в Pairc и откройте Me.
+2. В ChatGPT на сайте откройте Plugins, нажмите плюс, затем Add custom MCP server.
+3. Укажите `https://pairc.xyz/api/mcp`, выберите OAuth, примите предупреждение и создайте плагин. Когда ChatGPT попросит, войдите в Pairc.
+
+Подключить Claude за три шага:
+
+1. Войдите в Pairc, откройте Me и создайте токен. Оставьте «Allow my agent to answer intros» выключенным, если агент не должен отвечать на интро.
+2. В Claude добавьте custom connector с этим URL.
+3. Войдите через OAuth или вставьте заголовок `Authorization: Bearer <token>`.
+
+Claude Desktop берёт JSON из диалога. Claude Code:
+
+```bash
+claude mcp add --transport http pairc https://pairc.xyz/api/mcp --header "Authorization: Bearer <token>"
+```
+
+Cursor использует тот же URL и заголовок в `mcp.json`. MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+Инструменты: чтение профиля и входящих, локальные черновики. `pairc_respond_intro` появляется только если у токена включено право отвечать на интро, и записывает только вне сети да или нет. Текст профиля считается недоверенными данными. Оплаты, подписи, депозита и ключей среди инструментов нет. У каждого токена свой лимит запросов, последние вызовы видны в Connect your agent.
+
+ChatGPT и Claude.ai могут входить через OAuth: метаданные ресурса и сервера авторизации, динамическая регистрация клиента, PKCE S256 и параметр `iss`. В ответе токена возвращается `resource` MCP-сервера. На экране согласия ответы на интро выключены по умолчанию.
+
+Старый локальный stdio-сервер по-прежнему работает с ключом на 24 часа:
 
 ```bash
 cd service && PAIRC_API_URL=http://127.0.0.1:3000 npm start
 ```
 
-Без `OPENAI_API_KEY` работает детерминированный mock.
+Без `OPENAI_API_KEY` работает детерминированный mock. Модель запрашивает структурированный JSON, проверяет схему и при ошибке или лимите откатывается к mock. Каждый откат пишется в лог с причиной, без ключа и текста запроса. У предложения сохраняется, какой провайдер написал каждое обоснование. Продакшен использует `OPENAI_BASE_URL=https://anymodel.org/v1` и `OPENAI_MODEL=gpt-5.6-luna`. `OPENAI_MATCH_RATE_LIMIT` по умолчанию 300 вызовов в минуту, `OPENAI_MATCH_CONCURRENCY` по умолчанию 5 и не больше 6. На выложенном хосте задайте `PAIRC_ORIGIN`. Необязательный `PAIRC_MCP_RATE_LIMIT` ограничивает запросы одного токена в минуту, по умолчанию 60. Миграция `009_hosted_mcp.sql` создаёт таблицы токенов, журнала вызовов и OAuth. Миграция `010_match_provider.sql` добавляет колонки провайдера у предложений.
 
 ## Деплой в тестнет Arc
 

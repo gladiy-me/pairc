@@ -26,6 +26,8 @@ export type Proposal = {
   scoreB: number;
   rationaleA: string;
   rationaleB: string;
+  providerA: string;
+  providerB: string;
   commitment: string;
   statusA: ProposalStatus;
   statusB: ProposalStatus;
@@ -39,6 +41,7 @@ export type MatchScore = {
   score: number;
   rationale: string;
   wouldAccept: boolean;
+  provider?: string;
 };
 
 export type Bounty = {

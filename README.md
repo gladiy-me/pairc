@@ -2,7 +2,7 @@
 
 [Проверка перед пилотом](PILOT.ru.md)
 
-The inbox and board record offchain decisions. Use /escrow for separately signed Arc Testnet operations. Check the escrow ID and commitment before acting.
+The inbox and board record offchain decisions. Use /escrow for separately signed Arc Testnet operations. Check the escrow ID and commitment before acting. After a confirmed escrow transaction, the app indexes that receipt into Postgres. A daily cron at `/api/cron/sync` backfills confirmed contract events when `CRON_SECRET` is set. Hobby Vercel plans allow one cron run per day, so the escrow desk also posts each confirmed hash to `/api/sync/tx`.
 
 **Your agent finds your perfect match for work.**
 
@@ -122,6 +122,9 @@ Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate
 | `CIRCLE_API_KEY` | No | Circle developer-controlled agent wallets. |
 | `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
 | `CIRCLE_WALLET_SET_ID` | No | Required for opt-in provisioning through My Agent. |
+| `CRON_SECRET` | No | Protects `/api/cron/sync`. If unset, the cron route stays disabled. Vercel sends `Authorization: Bearer $CRON_SECRET`. |
+| `PAIRC_RPC_URL` | No | Arc RPC for the chain indexer. Defaults to `https://rpc.testnet.arc.io`. |
+| `CHAIN_SYNC_CONFIRMATIONS` | No | Confirmed-block lag before the indexer writes events. Defaults to 3. |
 
 On Grok Build, a signed viewer header authenticates the request. On Vercel and other hosts, the viewer signs in with an Ethereum wallet on Arc testnet, chain 5042002.
 

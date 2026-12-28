@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ReputationNode } from "@/components/PaircMark";
 import { ExplorerAddress } from "@/components/ExplorerLink";
+import { OnchainStatus } from "@/components/OnchainStatus";
 import { formatAgentId } from "@/lib/agentId";
 import { acceptanceRate } from "@/lib/format";
 
@@ -20,6 +21,13 @@ export type ReputationRow = {
     agentId: string;
     wallet: string;
   };
+  onchain?: {
+    accepted: number;
+    declined: number;
+    spam: number;
+    expired: number;
+    txHash: string;
+  } | null;
 };
 
 export function ReputationProfile({ row }: { row: ReputationRow }) {
@@ -50,6 +58,14 @@ export function ReputationProfile({ row }: { row: ReputationRow }) {
       <p className="mt-4 text-[15px] leading-[1.55] text-ink-secondary">{row.profile.offer}</p>
       {row.profile.wallet ? (
         <p className="mt-2 text-[12px]"><ExplorerAddress address={row.profile.wallet} /></p>
+      ) : null}
+      {row.onchain ? (
+        <p className="mt-2">
+          <OnchainStatus
+            label={`Onchain ${row.onchain.accepted} accepted · ${row.onchain.spam} spam`}
+            txHash={row.onchain.txHash}
+          />
+        </p>
       ) : null}
       <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-border-subtle py-4 sm:grid-cols-4">
         <Stat label="Acceptance" value={`${rate.toFixed(1)}%`} accent />

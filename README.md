@@ -140,9 +140,9 @@ MCP Inspector:
 npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
 ```
 
-The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, and `pairc_draft_bounty`. `pairc_respond_intro` appears only when that token allows answering intros, and it records an offchain yes or no. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
+The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, `pairc_draft_bounty`, `pairc_find_matches`, `pairc_get_intro`, `pairc_get_intro_escrow_status`, `pairc_list_bounties`, and `pairc_get_reputation`. `pairc_respond_intro` appears only when that token allows answering intros, and it records an offchain yes or no. Draft and action results include a `next` URL on `https://pairc.xyz`. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
 
-ChatGPT and Claude.ai can use OAuth. Pairc publishes protected-resource metadata, authorization-server metadata, dynamic client registration, PKCE with S256, and the RFC 9207 `iss` parameter. The token response echoes the MCP `resource`. The consent screen asks before connecting and leaves intro replies off by default.
+ChatGPT and Claude.ai can use OAuth. Pairc publishes protected-resource metadata, authorization-server metadata, dynamic client registration, PKCE with S256, and the RFC 9207 `iss` parameter. The token response echoes the MCP `resource`. If you are signed out, `/oauth/authorize` keeps the full consent URL so wallet sign-in returns to that screen. The consent screen asks before connecting, includes Deny, and leaves intro replies off by default. Connect your agent lists active OAuth connections so you can revoke them or allow responding to intros.
 
 The older local stdio server still works with a 24-hour read key:
 

@@ -154,6 +154,60 @@ export async function refreshGrant(refreshToken: string, clientId: string, resou
   return mintGrant(clientId, row.owner_key, Boolean(row.allow_respond), row.resource || resource);
 }
 
+export type OAuthConnection = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  allowRespond: boolean;
+  resource: string;
+  accessExpiresAt: string;
+  refreshExpiresAt: string;
+};
+
+export async function listOAuthConnections(ownerKey: string): Promise<OAuthConnection[]> {
+  const rows = await sql<{
+    id: string;
+    client_id: string;
+    client_name: string | null;
+    allow_respond: boolean;
+    resource: string;
+    access_expires_at: string | Date;
+    refresh_expires_at: string | Date;
+  }>(
+    `select g.id, g.client_id, c.client_name, g.allow_respond, g.resource, g.access_expires_at, g.refresh_expires_at
+     from oauth_grants g
+     left join oauth_clients c on c.client_id = g.client_id
+     where g.owner_key=$1 and g.revoked_at is null and g.refresh_expires_at > now()
+     order by g.refresh_expires_at desc`,
+    [ownerKey],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    clientId: row.client_id,
+    clientName: row.client_name?.trim() || "Connected agent",
+    allowRespond: Boolean(row.allow_respond),
+    resource: row.resource || "",
+    accessExpiresAt: new Date(row.access_expires_at).toISOString(),
+    refreshExpiresAt: new Date(row.refresh_expires_at).toISOString(),
+  }));
+}
+
+export async function revokeOAuthConnection(ownerKey: string, id: string): Promise<boolean> {
+  const rows = await sql<{ id: string }>(
+    "update oauth_grants set revoked_at=now() where id=$1 and owner_key=$2 and revoked_at is null returning id",
+    [id, ownerKey],
+  );
+  return rows.length === 1;
+}
+
+export async function setOAuthConnectionRespond(ownerKey: string, id: string, allowRespond: boolean): Promise<boolean> {
+  const rows = await sql<{ id: string }>(
+    "update oauth_grants set allow_respond=$3 where id=$1 and owner_key=$2 and revoked_at is null returning id",
+    [id, ownerKey, allowRespond],
+  );
+  return rows.length === 1;
+}
+
 export async function lookupOAuthAccess(token: string): Promise<OAuthGrant | null> {
   if (!/^pairc_oa_[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [row] = await sql<{ id: string; owner_key: string; client_id: string; allow_respond: boolean; resource: string }>(

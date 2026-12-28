@@ -208,9 +208,9 @@ export function WalletButton() {
           type="button"
           disabled={isPending}
           onClick={onConnect}
-          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[15px] font-medium tracking-[-0.005em] text-white transition-colors duration-150 hover:bg-brand-hover"
+          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-normal text-white transition-colors duration-150 hover:bg-brand-hover"
         >
-          {needsSignIn ? "Continue" : "Connect wallet"}
+          Connect wallet
         </button>
         {missing ? (
           <p className="absolute right-0 top-12 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-md border border-border-subtle bg-surface p-3 text-[13px] text-ink-secondary shadow-card">
@@ -228,9 +228,9 @@ export function WalletButton() {
           type="button"
           disabled={signing}
           onClick={() => void signIn()}
-          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[15px] font-medium text-white hover:bg-brand-hover"
+          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-normal text-white hover:bg-brand-hover"
         >
-          {signing ? "Waiting for signature…" : "Continue"}
+          {signing ? "Waiting for signature…" : "Sign in"}
         </button>
       ) : null}
       <button

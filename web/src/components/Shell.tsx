@@ -36,7 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={href}
                     href={href}
-                    className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${active ? "bg-surface text-ink-primary shadow-card" : "text-ink-secondary"}`}
+                    className={`inline-flex min-h-12 items-center rounded-full px-4 text-[13px] leading-[1.55] ${active ? "bg-surface text-ink-primary shadow-card" : "text-ink-secondary"}`}
                   >
                     {label}
                   </Link>
@@ -86,7 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex min-h-12 items-center justify-center px-1 text-center text-[14px] font-medium ${active ? "text-ink-primary" : "text-ink-muted"}`}
+                  className={`flex min-h-12 items-center justify-center px-1 text-center text-[13px] leading-[1.55] ${active ? "text-ink-primary" : "text-ink-muted"}`}
                 >
                   {label}
                 </Link>

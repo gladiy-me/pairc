@@ -2,7 +2,7 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { allowMcpCall, logMcpCall } from "./agentTokens";
 import { authInfoFromPrincipal, principalFromAuth, principalFromBearer } from "./mcpAuth";
 import { mcpPrincipalStore, registerPaircTools } from "./mcpServer";
-import { mcpResourceUrl } from "./publicOrigin";
+import { mcpResourceUrl, protectedResourceMetadataUrl, publicOrigin } from "./publicOrigin";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,12 +51,23 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
     },
     {
       required: true,
-      resourceMetadataPath: "/.well-known/oauth-protected-resource",
-      resourceUrl: mcpResourceUrl(request),
+      // mcp-handler builds resource_metadata as resourceUrl + path. Use the origin,
+      // not the MCP resource URL, so the header points at a route that exists.
+      resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp",
+      resourceUrl: publicOrigin(request),
     },
   );
   const response = await authed(request);
   const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+  if (response.status === 401) {
+    const presented = /^Bearer\s+\S+/i.test(request.headers.get("authorization") || "");
+    const description = presented ? "Invalid or revoked token" : "No authorization provided";
+    headers.set(
+      "www-authenticate",
+      `Bearer error="invalid_token", error_description="${description}", resource_metadata="${protectedResourceMetadataUrl(request)}"`,
+    );
+    return Response.json({ error: "invalid_token", error_description: description }, { status: 401, headers });
+  }
   return new Response(response.body, { status: response.status, headers });
 }

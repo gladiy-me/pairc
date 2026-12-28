@@ -44,7 +44,10 @@ test("hosted MCP tokens authenticate, scope, gate intro replies, and rate limit"
     }),
   );
   assert.equal(missing.status, 401);
-  assert.match(missing.headers.get("www-authenticate") || "", /resource_metadata=/);
+  const missingChallenge = missing.headers.get("www-authenticate") || "";
+  assert.match(missingChallenge, /resource_metadata="http:\/\/127\.0\.0\.1\/\.well-known\/oauth-protected-resource\/api\/mcp"/);
+  assert.match(missingChallenge, /error_description="No authorization provided"/);
+  assert.equal((await missing.json()).error_description, "No authorization provided");
 
   const wrong = await handleMcpRequest(
     new Request("http://127.0.0.1/api/mcp", {
@@ -58,6 +61,9 @@ test("hosted MCP tokens authenticate, scope, gate intro replies, and rate limit"
     }),
   );
   assert.equal(wrong.status, 401);
+  assert.match(wrong.headers.get("www-authenticate") || "", /error="invalid_token"/);
+  assert.match(wrong.headers.get("www-authenticate") || "", /error_description="Invalid or revoked token"/);
+  assert.equal((await wrong.json()).error_description, "Invalid or revoked token");
 
   const aliceProfile = JSON.parse((await callMcpTool({ ownerKey: "mcp:alice", tokenId: alice.id, allowRespond: false }, "pairc_get_profile", {})).content[0].text);
   const bobProfile = JSON.parse((await callMcpTool({ ownerKey: "mcp:bob", tokenId: bob.id, allowRespond: false }, "pairc_get_profile", {})).content[0].text);
@@ -125,6 +131,8 @@ test("hosted MCP tokens authenticate, scope, gate intro replies, and rate limit"
     }),
   );
   assert.equal(revoked.status, 401);
+  assert.match(revoked.headers.get("www-authenticate") || "", /error="invalid_token"/);
+  assert.equal((await revoked.json()).error_description, "Invalid or revoked token");
 
   const limited = await createAgentToken("mcp:bob", "Rate", false);
   assert.equal(await allowMcpCall(limited.id), true);

@@ -26,6 +26,8 @@ export function WalletButton() {
   const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
+  const [viewerName, setViewerName] = useState("");
   const [signing, setSigning] = useState(false);
   const [signError, setSignError] = useState("");
   const root = useRef<HTMLDivElement>(null);
@@ -88,9 +90,28 @@ export function WalletButton() {
   }
 
   useEffect(() => {
-    fetch("/api/me")
-      .then((res) => setNeedsSignIn(res.status === 401))
-      .catch(() => setNeedsSignIn(false));
+    function load() {
+      fetch("/api/me")
+        .then(async (res) => {
+          if (!res.ok) {
+            setSignedIn(false);
+            setNeedsSignIn(true);
+            setViewerName("");
+            return;
+          }
+          const data = (await res.json()) as { viewer?: { name?: string } };
+          setSignedIn(true);
+          setNeedsSignIn(false);
+          setViewerName(data.viewer?.name || "Signed in");
+        })
+        .catch(() => {
+          setSignedIn(false);
+          setNeedsSignIn(true);
+        });
+    }
+    load();
+    window.addEventListener("pairc:auth", load);
+    return () => window.removeEventListener("pairc:auth", load);
   }, [isConnected, address]);
 
   async function signIn() {
@@ -123,6 +144,7 @@ export function WalletButton() {
       const verifyBody = (await verifyRes.json()) as { error?: string };
       if (!verifyRes.ok) throw new Error(verifyBody.error || "Wallet sign-in failed.");
       setNeedsSignIn(false);
+      setSignedIn(true);
       window.dispatchEvent(new Event("pairc:auth"));
     } catch (error) {
       setSignError(error instanceof Error ? error.message : "Wallet sign-in failed.");
@@ -138,6 +160,39 @@ export function WalletButton() {
   }, [isConnected, onArc]);
 
   if (!isConnected || !address) {
+    if (signedIn) {
+      return (
+        <div className="relative" ref={root}>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="inline-flex min-h-12 max-w-[min(100%,14rem)] items-center rounded-full border border-border-subtle bg-surface px-4 text-[14px] font-medium text-ink-primary"
+            aria-expanded={open}
+          >
+            {viewerName || "Signed in"}
+          </button>
+          {open ? (
+            <div className="absolute right-0 top-12 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-xl border border-border-subtle bg-surface p-4 shadow-modal">
+              <p className="text-[13px] text-ink-secondary">Signed in as {viewerName || "your account"}.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+                    setSignedIn(false);
+                    setNeedsSignIn(true);
+                    setOpen(false);
+                    window.dispatchEvent(new Event("pairc:auth"));
+                  });
+                }}
+                className="mt-3 inline-flex min-h-12 items-center text-[13px] text-ink-secondary"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div className="relative">
         <button

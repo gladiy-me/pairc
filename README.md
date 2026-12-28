@@ -99,11 +99,7 @@ Open http://127.0.0.1:3000.
 
 Hosted MCP, with the app already running. Open Me, choose Connect ChatGPT or Claude, and create a personal token if the client needs one. The token is shown once. Pairc stores only a hash.
 
-```text
-https://pairc.xyz/api/mcp
-```
-
-Locally the same endpoint is `http://127.0.0.1:3000/api/mcp`. Claude, Cursor, and MCP Inspector send `Authorization: Bearer <token>`. ChatGPT signs in with OAuth.
+The hosted MCP URL is `${PAIRC_ORIGIN}/api/mcp`. Connect your agent shows that URL. Locally the same endpoint is `http://127.0.0.1:3000/api/mcp`. Claude, Cursor, and MCP Inspector send `Authorization: Bearer <token>`. ChatGPT signs in with OAuth.
 
 Connect ChatGPT:
 
@@ -111,7 +107,7 @@ OpenAI’s current help article says custom MCP servers are added from Plugins, 
 
 1. Sign in to Pairc and open Me.
 2. On ChatGPT web, open Plugins, select the plus button, then Add custom MCP server.
-3. Enter `https://pairc.xyz/api/mcp`, choose OAuth, accept the risk warning, and create the plugin. Sign in to Pairc when ChatGPT asks.
+3. Enter the hosted MCP URL from Me, choose OAuth, accept the risk warning, and create the plugin. Sign in to Pairc when ChatGPT asks.
 
 Connect Claude in three steps:
 
@@ -122,7 +118,7 @@ Connect Claude in three steps:
 Claude Desktop can use the JSON snippet from the dialog. Claude Code:
 
 ```bash
-claude mcp add --transport http pairc https://pairc.xyz/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http pairc "$PAIRC_ORIGIN/api/mcp" --header "Authorization: Bearer <token>"
 ```
 
 Cursor `mcp.json`:
@@ -131,7 +127,7 @@ Cursor `mcp.json`:
 {
   "mcpServers": {
     "pairc": {
-      "url": "https://pairc.xyz/api/mcp",
+      "url": "https://your-pairc-origin/api/mcp",
       "headers": { "Authorization": "Bearer <token>" }
     }
   }
@@ -176,7 +172,7 @@ Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate
 | `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
 | `CIRCLE_WALLET_SET_ID` | No | Required for opt-in provisioning through My Agent. |
 | `CRON_SECRET` | No | Protects `/api/cron/sync`. If unset, the cron route stays disabled. Vercel sends `Authorization: Bearer $CRON_SECRET`. |
-| `PAIRC_ORIGIN` | Yes on a deployed host | Canonical HTTPS origin. The hosted MCP URL and OAuth metadata are built from it, for example `https://pairc.xyz`. |
+| `PAIRC_ORIGIN` | Yes on a deployed host | Canonical HTTPS origin. The hosted MCP URL, Connect dialog snippets, and OAuth metadata are built from it. |
 | `PAIRC_MCP_RATE_LIMIT` | No | Hosted MCP requests allowed per token per minute. Defaults to 60. |
 | `PAIRC_RPC_URL` | No | Arc RPC for the chain indexer. Defaults to `https://rpc.testnet.arc.io`. |
 | `CHAIN_SYNC_CONFIRMATIONS` | No | Confirmed-block lag before the indexer writes events. Defaults to 3. |

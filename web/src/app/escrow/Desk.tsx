@@ -292,7 +292,8 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
               <p>
                 Connector {row.connector}
                 <br />
-                Counterparty {row.counterparty} {row.counterpartyConfirmed && "✓"}
+                Counterparty {row.counterparty === "0x0000000000000000000000000000000000000000" ? "Waiting for the poster" : row.counterparty}{" "}
+                {row.counterpartyConfirmed && "✓"}
                 <br />
                 Match commitment {row.matchCommitment}
               </p>
@@ -304,7 +305,6 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
                 action("cancel", "Cancel and refund")
               ) : (
                 <>
-                  {field("party", "Counterparty wallet")}
                   {field("note", "Private match description · only its hash goes on chain")}
                   <button
                     className={button}
@@ -312,13 +312,12 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
                     onClick={() =>
                       run(async () => {
                         if (!values.note?.trim() || !address) throw Error("Enter a match description.");
-                        const party = participant(values.party, address);
                         await send(
-                          "Submit match with " + party + " for bounty #" + id,
+                          "Submit match for bounty #" + id,
                           encodeFunctionData({
                             abi: escrow,
                             functionName: "submitMatch",
-                            args: [id, party, keccak256(toBytes(values.note))],
+                            args: [id, keccak256(toBytes(values.note))],
                           }),
                           false,
                           id,
@@ -330,9 +329,39 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
                   </button>
                 </>
               ))}
+            {!expired && row.status === 2 && mine(row.poster) && !row.posterConfirmed && (
+              <>
+                {field("party", "Counterparty wallet you are accepting")}
+                <button
+                  className={button}
+                  disabled={!active}
+                  onClick={() =>
+                    run(async () => {
+                      if (!address) throw Error("Connect your wallet on Arc Testnet.");
+                      const party = participant(values.party, address);
+                      if (party.toLowerCase() === row.connector.toLowerCase())
+                        throw Error("The counterparty cannot be the connector.");
+                      await send(
+                        "Accept " + party + " as counterparty for bounty #" + id,
+                        encodeFunctionData({
+                          abi: escrow,
+                          functionName: "acceptCounterparty",
+                          args: [id, party],
+                        }),
+                        false,
+                        id,
+                      );
+                    })
+                  }
+                >
+                  Accept counterparty
+                </button>
+              </>
+            )}
             {!expired &&
               row.status === 2 &&
-              ((mine(row.poster) && !row.posterConfirmed) || (mine(row.counterparty) && !row.counterpartyConfirmed)) &&
+              mine(row.counterparty) &&
+              !row.counterpartyConfirmed &&
               action("confirmMatch", "Confirm match · may release payment")}
           </>
         )}

@@ -15,10 +15,10 @@ contract BountyEscrowTest is PaircBase {
     function test_bothConfirmationsPayConnectorMinusFee() public {
         uint256 id = _post();
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
 
         vm.prank(alice);
-        bounties.confirmMatch(id);
+        bounties.acceptCounterparty(id, bob);
         assertEq(uint8(bounties.getBounty(id).status), uint8(BountyEscrow.Status.Submitted));
 
         uint256 carolBefore = usdc.balanceOf(carol);
@@ -38,8 +38,9 @@ contract BountyEscrowTest is PaircBase {
     function test_oneConfirmationDoesNotPay() public {
         uint256 id = _post();
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
         vm.prank(bob);
+        vm.expectRevert(BountyEscrow.NotParty.selector);
         bounties.confirmMatch(id);
         assertEq(usdc.balanceOf(carol), 10_000_000_000);
         assertEq(bounties.lockedBounties(), AMOUNT);
@@ -49,9 +50,9 @@ contract BountyEscrowTest is PaircBase {
         uint256 before = usdc.balanceOf(alice);
         uint256 id = _post();
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
         vm.prank(alice);
-        bounties.confirmMatch(id);
+        bounties.acceptCounterparty(id, bob);
 
         vm.warp(block.timestamp + 7 days);
         vm.prank(dave);
@@ -69,7 +70,7 @@ contract BountyEscrowTest is PaircBase {
 
         uint256 id2 = _post();
         vm.prank(carol);
-        bounties.submitMatch(id2, bob, keccak256("match"));
+        bounties.submitMatch(id2, keccak256("match"));
         vm.prank(alice);
         vm.expectRevert(BountyEscrow.NotFunded.selector);
         bounties.cancel(id2);
@@ -79,25 +80,48 @@ contract BountyEscrowTest is PaircBase {
         uint256 id = _post();
         vm.prank(alice);
         vm.expectRevert(BountyEscrow.PosterCannotConnect.selector);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
 
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
 
         vm.prank(dave);
         vm.expectRevert(BountyEscrow.NotParty.selector);
         bounties.confirmMatch(id);
     }
 
+    function test_connectorCannotPaySelfWithSecondWallet() public {
+        uint256 id = _post();
+        vm.prank(carol);
+        bounties.submitMatch(id, keccak256("match"));
+
+        vm.prank(carol);
+        vm.expectRevert(BountyEscrow.NotPoster.selector);
+        bounties.acceptCounterparty(id, dave);
+
+        vm.prank(dave);
+        vm.expectRevert(BountyEscrow.NotParty.selector);
+        bounties.confirmMatch(id);
+
+        vm.prank(alice);
+        vm.expectRevert(BountyEscrow.NotParty.selector);
+        bounties.confirmMatch(id);
+
+        assertEq(bounties.getBounty(id).counterparty, address(0));
+        assertEq(bounties.lockedBounties(), AMOUNT);
+        assertEq(usdc.balanceOf(carol), 10_000_000_000);
+        assertEq(uint8(bounties.getBounty(id).status), uint8(BountyEscrow.Status.Submitted));
+    }
+
     function test_cannotConfirmTwiceOrAfterExpiry() public {
         uint256 id = _post();
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
         vm.prank(alice);
-        bounties.confirmMatch(id);
+        bounties.acceptCounterparty(id, bob);
         vm.prank(alice);
         vm.expectRevert(BountyEscrow.AlreadyConfirmed.selector);
-        bounties.confirmMatch(id);
+        bounties.acceptCounterparty(id, bob);
 
         vm.warp(block.timestamp + 7 days);
         vm.prank(bob);
@@ -125,9 +149,9 @@ contract BountyEscrowTest is PaircBase {
         uint256 id = bounties.postBounty(keccak256("need"), amount, 3 days);
 
         vm.prank(carol);
-        bounties.submitMatch(id, bob, keccak256("match"));
+        bounties.submitMatch(id, keccak256("match"));
         vm.prank(alice);
-        bounties.confirmMatch(id);
+        bounties.acceptCounterparty(id, bob);
 
         uint256 carolBefore = usdc.balanceOf(carol);
         vm.prank(bob);

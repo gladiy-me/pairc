@@ -94,13 +94,13 @@ contract BountySolvencyInvariant is StdInvariant, PaircBase {
     function submit(uint256 idx) external {
         if (ids.length == 0) return;
         vm.prank(carol);
-        try bounties.submitMatch(ids[idx % ids.length], bob, keccak256("match")) {} catch {}
+        try bounties.submitMatch(ids[idx % ids.length], keccak256("match")) {} catch {}
     }
 
     function confirmPoster(uint256 idx) external {
         if (ids.length == 0) return;
         vm.prank(alice);
-        try bounties.confirmMatch(ids[idx % ids.length]) {} catch {}
+        try bounties.acceptCounterparty(ids[idx % ids.length], bob) {} catch {}
     }
 
     function confirmCounterparty(uint256 idx) external {

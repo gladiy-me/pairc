@@ -15,7 +15,7 @@ import {PaircConfig} from "./PaircConfig.sol";
 ///      Open           -> (collapsed) poster funds in the same call
 ///      Funded         -> bounty open, waiting for a connector
 ///      Submitted      -> connector posted a match commitment
-///      Completed      -> poster AND counterparty both confirmed; connector paid
+///      Completed      -> poster named the counterparty AND that counterparty confirmed; connector paid
 ///      Rejected       -> poster cancelled before a match was submitted
 ///      Expired        -> anyone refunds the poster after `expiresAt`
 ///
@@ -25,8 +25,9 @@ import {PaircConfig} from "./PaircConfig.sol";
 ///      the need text never appears onchain — only `needCommitment`.
 ///
 ///      Wallet addresses of the two parties are stored because they must
-///      authorize confirmation and receive refunds. Emails, handles, and
-///      profile text stay offchain.
+///      authorize confirmation and receive refunds. The poster, not the
+///      connector, names the counterparty. Emails, handles, and profile text
+///      stay offchain.
 contract BountyEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -70,9 +71,8 @@ contract BountyEscrow is ReentrancyGuard {
     event BountyPosted(
         uint256 indexed bountyId, address indexed poster, bytes32 needCommitment, uint256 amount, uint64 expiresAt
     );
-    event MatchSubmitted(
-        uint256 indexed bountyId, address indexed connector, address indexed counterparty, bytes32 matchCommitment
-    );
+    event MatchSubmitted(uint256 indexed bountyId, address indexed connector, bytes32 matchCommitment);
+    event CounterpartyAccepted(uint256 indexed bountyId, address indexed poster, address indexed counterparty);
     event MatchConfirmed(uint256 indexed bountyId, address indexed confirmer);
     event BountyCompleted(uint256 indexed bountyId, address indexed connector, uint256 payout, uint256 fee);
     event BountyCancelled(uint256 indexed bountyId);
@@ -119,41 +119,47 @@ contract BountyEscrow is ReentrancyGuard {
         emit BountyPosted(bountyId, msg.sender, needCommitment, amount, expiresAt);
     }
 
-    /// @notice Connector submits a match. `counterparty` is the person the poster should meet.
-    function submitMatch(uint256 bountyId, address counterparty, bytes32 matchCommitment) external nonReentrant {
+    /// @notice Connector submits a match commitment. The connector cannot name the counterparty.
+    function submitMatch(uint256 bountyId, bytes32 matchCommitment) external nonReentrant {
         Bounty storage bounty = bounties[bountyId];
         if (bounty.status != Status.Funded) revert NotFunded();
         if (block.timestamp >= bounty.expiresAt) revert BountyExpiredError();
         if (matchCommitment == bytes32(0)) revert EmptyCommitment();
-        if (counterparty == address(0) || counterparty == bounty.poster || counterparty == msg.sender) {
-            revert BadCounterparty();
-        }
         if (msg.sender == bounty.poster) revert PosterCannotConnect();
 
         bounty.connector = msg.sender;
-        bounty.counterparty = counterparty;
         bounty.matchCommitment = matchCommitment;
         bounty.status = Status.Submitted;
 
-        emit MatchSubmitted(bountyId, msg.sender, counterparty, matchCommitment);
+        emit MatchSubmitted(bountyId, msg.sender, matchCommitment);
     }
 
-    /// @notice Poster or counterparty confirms the submitted match. Pays the connector when both have confirmed.
+    /// @notice Poster names the counterparty and confirms that choice.
+    /// @dev The connector cannot bind a second wallet they control. Payout still waits for that counterparty.
+    function acceptCounterparty(uint256 bountyId, address counterparty) external nonReentrant {
+        Bounty storage bounty = bounties[bountyId];
+        if (bounty.status != Status.Submitted) revert NotSubmitted();
+        if (block.timestamp >= bounty.expiresAt) revert BountyExpiredError();
+        if (msg.sender != bounty.poster) revert NotPoster();
+        if (bounty.posterConfirmed) revert AlreadyConfirmed();
+        if (counterparty == address(0) || counterparty == bounty.poster || counterparty == bounty.connector) {
+            revert BadCounterparty();
+        }
+
+        bounty.counterparty = counterparty;
+        bounty.posterConfirmed = true;
+        emit CounterpartyAccepted(bountyId, msg.sender, counterparty);
+    }
+
+    /// @notice The poster-named counterparty confirms. Pays the connector only after the poster has accepted them.
     function confirmMatch(uint256 bountyId) external nonReentrant {
         Bounty storage bounty = bounties[bountyId];
         if (bounty.status != Status.Submitted) revert NotSubmitted();
         if (block.timestamp >= bounty.expiresAt) revert BountyExpiredError();
+        if (bounty.counterparty == address(0) || msg.sender != bounty.counterparty) revert NotParty();
+        if (bounty.counterpartyConfirmed) revert AlreadyConfirmed();
 
-        if (msg.sender == bounty.poster) {
-            if (bounty.posterConfirmed) revert AlreadyConfirmed();
-            bounty.posterConfirmed = true;
-        } else if (msg.sender == bounty.counterparty) {
-            if (bounty.counterpartyConfirmed) revert AlreadyConfirmed();
-            bounty.counterpartyConfirmed = true;
-        } else {
-            revert NotParty();
-        }
-
+        bounty.counterpartyConfirmed = true;
         emit MatchConfirmed(bountyId, msg.sender);
 
         if (bounty.posterConfirmed && bounty.counterpartyConfirmed) {

@@ -20,7 +20,7 @@ X: [@pairc_xyz](https://x.com/pairc_xyz)
 4. Contact details show up only after both people say yes.
 5. An intro can lock a USDC stake. Accept, decline, and timeout refund it. If the recipient's agent already accepted the fit, a later spam mark is a decline. A slashable spam mark holds part of the stake for the treasury, and the sender can dispute it. The recipient is not paid.
 
-Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expired. The connector is paid only after both matched people confirm.
+Bounties follow the ERC-8183 job flow: funded, submitted, then completed or expired. The poster names the counterparty. The connector is paid only after that named counterparty confirms.
 
 ## Architecture
 

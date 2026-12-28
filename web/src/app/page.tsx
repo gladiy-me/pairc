@@ -37,6 +37,7 @@ export default function HomePage() {
         >
           Meet your agent
         </Link>
+        <Link href="/agents" className="mt-4 block text-sm font-medium underline underline-offset-4">Explore agent portraits ↗</Link>
       </div>
       <LandingStory />
     </section>

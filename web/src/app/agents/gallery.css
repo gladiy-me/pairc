@@ -1,0 +1,244 @@
+.portraits {
+  --line: #d5d6d1;
+  color: #151618;
+  padding-bottom: 24px;
+}
+.portraits h1,
+.portraits h2 {
+  font-weight: 570;
+  letter-spacing: -0.06em;
+  line-height: 1.04;
+}
+.portraits h1 {
+  font-size: clamp(42px, 5.6vw, 74px);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.portraits h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+.portraits em {
+  color: #295ae4;
+  font-style: normal;
+}
+.portraits p {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.022em;
+  color: #545551;
+}
+.pg-lead,
+.pg-bar,
+.pg-player,
+.portraits dl div,
+.pg-grid span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pg-lead {
+  padding: 42px 0 34px;
+  border-top: 1px solid #222;
+}
+.pg-lead p {
+  max-width: 330px;
+}
+.portraits form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 0;
+  border-block: 1px solid var(--line);
+}
+.portraits form label {
+  font-weight: 550;
+  margin-right: 10px;
+}
+.portraits form input {
+  flex: 1;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 12px;
+  height: 44px;
+  font-size: 15px;
+}
+.portraits button {
+  cursor: pointer;
+  min-height: 44px;
+  letter-spacing: -0.02em;
+  font-weight: 520;
+  font-size: 15px;
+}
+.portraits button:hover {
+  color: #2859e2;
+}
+.portraits .pg-dark,
+.pg-buttons button {
+  padding: 0 18px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.portraits .pg-dark {
+  color: white;
+  background: #181919;
+  border-color: transparent;
+}
+.portraits .pg-dark:hover {
+  background: #2859e2;
+  color: white;
+}
+.pg-bar {
+  padding: 24px 0 18px;
+}
+.portraits small,
+.pg-hash,
+.portraits dd {
+  font:
+    500 12px/1.5 var(--font-geist-mono),
+    monospace;
+  color: #595a55;
+}
+.pg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.pg-grid button {
+  display: block;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 4px 14px 15px;
+}
+.pg-grid button:hover {
+  background: white;
+}
+.pg-grid i {
+  font-style: normal;
+}
+.portraits canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.pg-grid canvas {
+  transition: transform 0.28s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-grid button:hover canvas {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+.pg-single {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+  align-items: center;
+  padding: 35px 0;
+  border-top: 1px solid var(--line);
+}
+.pg-single > div {
+  min-width: 0;
+}
+.pg-single h1 {
+  margin: 12px 0 18px;
+  font-size: clamp(36px, 4vw, 56px);
+}
+.pg-player {
+  justify-content: center;
+  gap: 20px;
+}
+.pg-player button {
+  font-size: 14px;
+}
+.portraits dl {
+  margin: 22px 0;
+}
+.portraits dl div {
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  padding: 10px 0;
+}
+.pg-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.pg-hash {
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+.portraits a {
+  text-decoration: underline;
+}
+.portraits details {
+  margin-top: 30px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.portraits summary {
+  cursor: pointer;
+  font-weight: 540;
+}
+.portraits details p {
+  margin-top: 16px;
+  max-width: 680px;
+}
+.portraits .pg-error {
+  color: #a73510;
+  margin-top: 15px;
+}
+@media (max-width: 850px) {
+  .pg-lead {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 26px 0;
+  }
+  .pg-lead p {
+    max-width: 510px;
+  }
+  .pg-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .pg-single {
+    grid-template-columns: 100%;
+    gap: 24px;
+    padding-top: 0;
+  }
+  .pg-single canvas {
+    max-width: 340px;
+    margin: auto;
+  }
+  .pg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portraits form {
+    display: grid;
+    grid-template-columns: 100%;
+    gap: 8px;
+  }
+  .pg-grid button {
+    padding: 2px 8px 12px;
+    font-size: 13px;
+  }
+  .portraits small {
+    font-size: 11px;
+  }
+  .portraits form input {
+    font-size: 16px;
+  }
+  .pg-bar {
+    padding: 13px 0;
+  }
+  .pg-grid span {
+    gap: 4px;
+  }
+}

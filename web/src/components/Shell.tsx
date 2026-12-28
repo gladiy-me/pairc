@@ -8,6 +8,7 @@ import { WalletButton } from "./WalletButton";
 
 const links = [
   ["/agent", "Agent"],
+  ["/agents", "Portraits"],
   ["/bounties", "Rewards"],
   ["/me", "Me"],
 ] as const;
@@ -27,10 +28,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               {links.map(([href, label]) => {
                 const active =
                   href === "/agent"
-                    ? pathname === "/" || pathname.startsWith("/agent") || pathname.startsWith("/inbox") || pathname.startsWith("/onboarding")
+                    ? pathname === "/" || (pathname === "/agent" || pathname.startsWith("/agent/")) || pathname.startsWith("/inbox") || pathname.startsWith("/onboarding")
                     : href === "/bounties"
                       ? pathname.startsWith("/bounties")
-                      : pathname.startsWith("/me");
+                      : pathname.startsWith(href);
                 return (
                   <Link
                     key={href}
@@ -75,11 +76,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
         <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <div className="grid grid-cols-3">
+          <div className="grid grid-cols-4">
             {links.map(([href, label]) => {
               const active =
                 href === "/agent"
-                  ? pathname === "/" || pathname.startsWith("/agent") || pathname.startsWith("/inbox")
+                  ? pathname === "/" || (pathname === "/agent" || pathname.startsWith("/agent/")) || pathname.startsWith("/inbox")
                   : pathname.startsWith(href);
               return (
                 <Link

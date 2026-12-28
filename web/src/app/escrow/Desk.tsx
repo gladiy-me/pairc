@@ -56,7 +56,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
       <input
         className="mt-1 block w-full rounded-md border border-border-strong bg-canvas p-3"
         autoComplete="off"
-        readOnly={!!commitment && (name === "commitment" || (!intro && name === "amount"))}
+        readOnly={!!commitment && (name === "commitment" || (!intro && name === "amount" && Boolean(initialAmount)))}
         value={values[name] ?? ""}
         onChange={(e) => {
           set({ ...values, [name]: name === "note" ? e.target.value : e.target.value.trim() });
@@ -76,7 +76,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
     const recorded = "stake" in row ? row.commitment : row.needCommitment;
     if (commitment && recorded.toLowerCase() !== commitment.toLowerCase())
       throw Error("This ID belongs to another commitment.");
-    if (commitment && "amount" in row && row.amount !== units(initialAmount, "bounty"))
+    if (commitment && initialAmount && "amount" in row && row.amount !== units(initialAmount, "bounty"))
       throw Error("Amount differs from this brief.");
     if (commitment) {
       try {
@@ -159,7 +159,7 @@ export function Desk({ kind, contract, initialAmount, commitment }: Props) {
   async function fund(approve: boolean) {
     if (!address) return;
     const amount = units(values.amount, kind);
-    if (commitment && (values.commitment !== commitment || (!intro && values.amount !== initialAmount)))
+    if (commitment && (values.commitment !== commitment || (!intro && initialAmount && values.amount !== initialAmount)))
       throw Error("Keep the original brief and amount.");
     if (commitment && values.id)
       throw Error("Verify the existing escrow before starting a separate one. Clear its ID to continue.");

@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       seek,
       contact: str(body.contact, 120),
       wallet: str(body.wallet, 80),
-      agentId: str(body.agentId, 78),
+      agentId: "agentId" in body ? str(body.agentId, 78) : undefined,
       locale: "en",
     });
     if (!(await allowMatch(viewer.key))) {

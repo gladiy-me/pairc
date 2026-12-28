@@ -142,8 +142,10 @@ test("llm matcher falls back when the model output fails the schema", async () =
   );
   const scored = await provider.score(self, other);
   const mock = await new MockMatchProvider().score(self, other);
-  assert.equal(scored.rationale, mock.rationale);
+  assert.equal(scored.rationale, `Keyword match: ${mock.rationale}`);
   assert.equal(scored.wouldAccept, mock.wouldAccept);
+  assert.equal(scored.fallback, true);
+  assert.equal(scored.provider, "mock");
 });
 
 test("llm matcher defaults to a high rate limit and bounded concurrency", () => {
@@ -232,6 +234,8 @@ test("llm fallback logs a timeout and not the key or prompt", async () => {
     );
     const scored = await provider.score(self, other);
     assert.equal(scored.provider, "mock");
+    assert.equal(scored.fallback, true);
+    assert.match(scored.rationale, /^Keyword match: /);
   } finally {
     console.warn = original;
   }
@@ -269,6 +273,8 @@ test("llm fallback logs the reason and not the key or prompt", async () => {
     );
     const scored = await provider.score(self, other);
     assert.equal(scored.provider, "mock");
+    assert.equal(scored.fallback, true);
+    assert.match(scored.rationale, /^Keyword match: /);
   } finally {
     console.warn = original;
   }

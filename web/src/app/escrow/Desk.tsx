@@ -30,15 +30,39 @@ function middle(value: string) {
   if (value.length <= 14) return value;
   return value.slice(0, 6) + "…" + value.slice(-4);
 }
-type Props = { kind: "intro" | "bounty"; contract: string; config: string; initialAmount: string; commitment: string };
+type Props = {
+  kind: "intro" | "bounty";
+  contract: string;
+  config: string;
+  initialAmount: string;
+  commitment: string;
+  initialRecipient?: string;
+  initialMine?: string;
+  initialTheirs?: string;
+};
 
-export function Desk({ kind, contract, config, initialAmount, commitment }: Props) {
+export function Desk({
+  kind,
+  contract,
+  config,
+  initialAmount,
+  commitment,
+  initialRecipient = "",
+  initialMine = "",
+  initialTheirs = "",
+}: Props) {
   const intro = kind === "intro";
   const target = getAddress(contract);
   const { address, chainId } = useAccount();
   const client = usePublicClient({ chainId: arcTestnet.id })!;
   const { sendTransactionAsync } = useSendTransaction();
-  const [values, set] = useState<Record<string, string>>({ amount: initialAmount, commitment });
+  const [values, set] = useState<Record<string, string>>({
+    amount: initialAmount,
+    commitment,
+    recipient: initialRecipient,
+    mine: initialMine,
+    theirs: initialTheirs,
+  });
   const [busy, lock] = useState(false);
   const [notice, notify] = useState("");
   const [hash, track] = useState<Hex>();

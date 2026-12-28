@@ -6,8 +6,10 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { IntroCard, type IntroCardItem } from "@/components/IntroCard";
 import { SettlementNote } from "@/components/SettlementNote";
 import { explorerAddress, explorerTx } from "@/lib/chain";
+import { introEscrowHref } from "@/lib/escrowPrefill";
 import { formatUsdc } from "@/lib/format";
 import { hideName } from "@/lib/introCopy";
+import { KEYWORD_FALLBACK_PREFIX } from "@/lib/match";
 
 type InboxItem = {
   id: string;
@@ -15,12 +17,13 @@ type InboxItem = {
   myStatus: string;
   theirStatus: string;
   myRationale: string;
+  myProvider: string;
   revealedContact: string | null;
   commitment: string;
   canDispute: boolean;
   disputeStatus: string;
-  other: { id: string; displayName: string; role: string; offer: string; demo: boolean };
-  onchain?: { label: string; txHash: string; introId: string } | null;
+  other: { id: string; displayName: string; role: string; offer: string; demo: boolean; wallet: string; agentId: string };
+  onchain?: { label: string; txHash: string; introId: string; status: string } | null;
 };
 
 const SAMPLE: IntroCardItem = {
@@ -52,6 +55,8 @@ export function AgentFeed() {
   const [narrow, setNarrow] = useState(false);
   const [escrow, setEscrow] = useState("");
   const [rewards, setRewards] = useState<RewardItem[]>([]);
+  const [finding, setFinding] = useState(false);
+  const [meAgentId, setMeAgentId] = useState("");
 
   async function load() {
     const me = await fetch("/api/me");
@@ -61,6 +66,8 @@ export function AgentFeed() {
       return;
     }
     setSignedIn(true);
+    const meData = (await me.json()) as { profile?: { wallet?: string; agentId?: string } | null };
+    setMeAgentId(meData.profile?.agentId || "");
     const [inbox, reputation] = await Promise.all([fetch("/api/inbox"), fetch("/api/reputation")]);
     const inboxData = await inbox.json();
     if (!inbox.ok) {
@@ -137,6 +144,52 @@ export function AgentFeed() {
     }
   }
 
+  async function findIntros() {
+    if (finding) return;
+    setFinding(true);
+    setError("");
+    try {
+      const result = await fetch("/api/match", { method: "POST" });
+      const data = await result.json();
+      if (!result.ok) {
+        setError(data.error || "Could not look for intros.");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Connection interrupted. Refresh to check for intros.");
+    } finally {
+      setFinding(false);
+    }
+  }
+
+  const [stake, setStake] = useState("5");
+  useEffect(() => {
+    setStake(readStake());
+  }, [confirm]);
+
+  function lockHref(item: InboxItem): string {
+    return introEscrowHref({
+      commitment: item.commitment,
+      amount: stake,
+      recipient: item.other.wallet,
+      mine: meAgentId,
+      theirs: item.other.agentId,
+    });
+  }
+
+  function keywordFallback(item: InboxItem): boolean {
+    return item.myProvider === "mock" || item.myRationale.startsWith(KEYWORD_FALLBACK_PREFIX);
+  }
+
+  function sampleDispute(item: InboxItem): boolean {
+    return item.id.startsWith("sample-spam-dispute:");
+  }
+
+  function canLockDeposit(item: InboxItem): boolean {
+    return !sampleDispute(item) && item.myStatus === "accepted" && !item.onchain;
+  }
+
   async function dispute(item: InboxItem) {
     if (busy) return;
     setBusy(true);
@@ -153,11 +206,6 @@ export function AgentFeed() {
       setBusy(false);
     }
   }
-
-  const [stake, setStake] = useState("5");
-  useEffect(() => {
-    setStake(readStake());
-  }, [confirm]);
 
   useEffect(() => {
     if (stack >= open.length) setStack(Math.max(0, open.length - 1));
@@ -248,6 +296,14 @@ export function AgentFeed() {
         {tab === "intros" && signedIn && open.length === 0 ? (
           <div className="rounded-[28px] bg-surface p-5 shadow-card">
             <p className="text-[16px] text-ink-secondary">No intro is waiting on you right now.</p>
+            <button
+              type="button"
+              disabled={finding}
+              onClick={() => void findIntros()}
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[16px] font-medium text-white disabled:opacity-60"
+            >
+              {finding ? "Looking…" : "Find intros now"}
+            </button>
             <Link href="/me" className="mt-3 inline-flex min-h-12 items-center font-medium text-brand">
               Update what you are looking for
             </Link>
@@ -273,6 +329,11 @@ export function AgentFeed() {
                   displayName: item.other.displayName,
                   contact: item.revealedContact,
                   acceptedCount: accepted[item.other.id],
+                  demoExample: sampleDispute(item),
+                  keywordFallback: keywordFallback(item),
+                  onchainStatus: item.onchain?.status,
+                  onchainLabel: item.onchain?.label,
+                  lockHref: canLockDeposit(item) ? lockHref(item) : undefined,
                 }}
                 onYes={() => setConfirm(item)}
                 onNotNow={() => void decide(item, "declined")}
@@ -312,7 +373,25 @@ export function AgentFeed() {
             A small refundable deposit keeps intros serious. You get it back.
           </p>
           <p className="mt-3 font-mono text-[16px] tabular text-ink-primary">{stake} USDC</p>
-          {confirm.demo ? <p className="mt-2 text-[14px] text-ink-muted">Example. No USDC moves.</p> : null}
+          {sampleDispute(confirm) ? (
+            <p className="mt-2 text-[14px] text-ink-muted">Demo example. No USDC moves.</p>
+          ) : confirm.demo ? (
+            <p className="mt-2 text-[14px] text-ink-muted">Demo persona. You can still lock test USDC on Arc Testnet.</p>
+          ) : null}
+          {confirm.onchain?.status ? (
+            <p className="mt-2 text-[14px] font-medium text-arc-blue">
+              Arc escrow · {confirm.onchain.status}
+              {confirm.onchain.label ? ` · ${confirm.onchain.label}` : ""}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void decide(confirm, "accepted")}
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[16px] font-medium text-white"
+          >
+            Confirm
+          </button>
           {confirm.onchain?.txHash ? (
             <a
               className="mt-2 inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
@@ -322,41 +401,56 @@ export function AgentFeed() {
             >
               View on Arc explorer
             </a>
-          ) : escrow ? (
+          ) : sampleDispute(confirm) ? null : (
+            <Link
+              href={lockHref(confirm)}
+              className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-5 text-[16px] font-medium text-brand"
+            >
+              Lock deposit on Arc
+            </Link>
+          )}
+          {!sampleDispute(confirm) && escrow ? (
             <a
               className="mt-2 inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
               href={explorerAddress(escrow)}
               target="_blank"
               rel="noreferrer"
             >
-              View on Arc explorer
+              View escrow contract
             </a>
-          ) : (
-            <Link href="/escrow?kind=intro" className="mt-2 inline-flex min-h-12 items-center text-[14px] font-medium text-brand">
-              Open escrow
-            </Link>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void decide(confirm, "accepted")}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[16px] font-medium text-white"
-          >
-            Confirm
-          </button>
+          ) : null}
         </BottomSheet>
       ) : null}
 
       {detail ? (
         <BottomSheet title="Intro details" close={() => setDetail(null)}>
           <h2 className="text-[22px] font-medium tracking-[-0.03em]">This intro</h2>
+          {sampleDispute(detail) ? (
+            <p className="mt-3 rounded-2xl bg-surface-subtle px-4 py-3 text-[14px] font-medium text-ink-secondary">
+              Demo example. This is not a real dispute.
+            </p>
+          ) : null}
+          {keywordFallback(detail) ? (
+            <p className="mt-3 text-[13px] font-medium text-ink-muted">Keyword match · model unavailable</p>
+          ) : null}
           <p className="mt-3 text-[15px] leading-[1.5] text-ink-secondary">{detail.myRationale}</p>
           <p className="mt-3 text-[14px] text-ink-secondary">Spam reports can cost the deposit.</p>
+          {detail.onchain?.status ? (
+            <p className="mt-3 text-[14px] font-medium text-arc-blue">
+              Arc escrow · {detail.onchain.status}
+              {detail.onchain.label ? ` · ${detail.onchain.label}` : ""}
+            </p>
+          ) : null}
           <SettlementNote
             kind="intro"
-            demo={detail.demo}
+            demo={sampleDispute(detail)}
             commitment={detail.commitment}
+            amount={stake}
             indexed={Boolean(detail.onchain)}
+            recipient={detail.other.wallet}
+            mine={meAgentId}
+            theirs={detail.other.agentId}
+            status={detail.onchain?.status}
           />
           {detail.myStatus === "pending" ? (
             <button

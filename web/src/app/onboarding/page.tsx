@@ -76,7 +76,7 @@ export default function OnboardingPage() {
     const res = await fetch("/api/profile", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...next, wallet: address ?? "", agentId: "" }),
+      body: JSON.stringify({ ...next, wallet: address ?? "" }),
     });
     const data = await res.json();
     if (!res.ok) {

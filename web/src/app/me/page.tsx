@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useAccount } from "wagmi";
+import { encodeFunctionData } from "viem";
+import { useAccount, usePublicClient, useSendTransaction, useSwitchChain } from "wagmi";
 import { ConnectAgentModal } from "@/components/ConnectAgentModal";
+import { ARC_IDENTITY, arcTestnet, explorerTx } from "@/lib/chain";
+import { agentIdFromReceipt, agentRegistrationUri, identityRegistryAbi, portraitHref } from "@/lib/identity";
 
 const STAKES = ["5", "10", "25"] as const;
 const CAPS = ["3", "5", "10"] as const;
@@ -11,7 +14,10 @@ const CAPS = ["3", "5", "10"] as const;
 type Prefs = { stake: string; cap: string; mode: "builtin" | "mcp" };
 
 export default function MePage() {
-  const { address } = useAccount();
+  const { address, chainId } = useAccount();
+  const client = usePublicClient({ chainId: arcTestnet.id });
+  const { sendTransactionAsync } = useSendTransaction();
+  const { switchChainAsync } = useSwitchChain();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -26,6 +32,8 @@ export default function MePage() {
   const [circle, setCircle] = useState("");
   const [available, setAvailable] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [portraitTx, setPortraitTx] = useState("");
 
   useEffect(() => {
     const saved = window.localStorage.getItem("pairc-agent-prefs");
@@ -59,6 +67,8 @@ export default function MePage() {
             setSeek(data.profile.seek);
             setContact(data.profile.contact);
             setAgentId(data.profile.agentId);
+            const savedTx = window.localStorage.getItem(`pairc-portrait-tx:${data.profile.agentId}`);
+            if (savedTx) setPortraitTx(savedTx);
           }
         })
         .catch(() => setSignedIn(false));
@@ -85,6 +95,62 @@ export default function MePage() {
     });
     const data = await res.json();
     setStatus(res.ok ? data.note || "Saved." : data.error || "Could not save.");
+  }
+
+  async function registerAgent() {
+    if (!address) {
+      setStatus("Connect your wallet on Arc Testnet to register.");
+      return;
+    }
+    if (!client) {
+      setStatus("Arc Testnet is unavailable in this session.");
+      return;
+    }
+    setRegistering(true);
+    setStatus("");
+    try {
+      if (chainId !== arcTestnet.id) await switchChainAsync({ chainId: arcTestnet.id });
+      const origin = window.location.origin || "https://pairc.xyz";
+      const data = encodeFunctionData({
+        abi: identityRegistryAbi,
+        functionName: "register",
+        args: [agentRegistrationUri(origin)],
+      });
+      const hash = await sendTransactionAsync({
+        account: address,
+        chainId: arcTestnet.id,
+        to: ARC_IDENTITY,
+        data,
+      });
+      setStatus("Submitted. Waiting for Arc confirmation…");
+      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 90_000 });
+      if (receipt.status !== "success") throw new Error("Registration reverted.");
+      const nextId = agentIdFromReceipt(receipt);
+      if (!nextId) throw new Error("Registered event missing. Inspect the transaction before retrying.");
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          displayName: name,
+          role,
+          offer,
+          seek,
+          contact,
+          wallet: address,
+          agentId: nextId,
+        }),
+      });
+      const saved = await res.json();
+      if (!res.ok) throw new Error(saved.error || "Registered on Arc, but the profile did not save.");
+      setAgentId(nextId);
+      setPortraitTx(hash);
+      window.localStorage.setItem(`pairc-portrait-tx:${nextId}`, hash);
+      setStatus(`Registered as ERC-8004 #${nextId}.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message.slice(0, 240) : "Registration failed.");
+    } finally {
+      setRegistering(false);
+    }
   }
 
   async function provision() {
@@ -148,6 +214,39 @@ export default function MePage() {
         Save
       </button>
       {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
+
+      <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
+        <h2 className="text-[18px] font-medium tracking-[-0.02em]">Arc identity</h2>
+        <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
+          Register this agent on the Arc Testnet ERC-8004 Identity Registry. Pairc saves the agent id from the registration receipt.
+        </p>
+        {agentId ? (
+          <p className="mt-3 font-mono text-[14px] text-ink-primary">ERC-8004 #{agentId}</p>
+        ) : null}
+        <button
+          type="button"
+          disabled={registering}
+          onClick={() => void registerAgent()}
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[15px] font-medium text-white disabled:opacity-60"
+        >
+          {registering ? "Registering…" : "Register my agent on Arc (ERC-8004)"}
+        </button>
+        {portraitTx && agentId ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <Link href={portraitHref(portraitTx, agentId)} className="inline-flex min-h-12 items-center font-medium text-brand">
+              View your ASCII agent portrait
+            </Link>
+            <a
+              className="inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
+              href={explorerTx(portraitTx)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View registration on Arc explorer
+            </a>
+          </div>
+        ) : null}
+      </section>
 
       <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
         <h2 className="text-[18px] font-medium tracking-[-0.02em]">Your own agent</h2>

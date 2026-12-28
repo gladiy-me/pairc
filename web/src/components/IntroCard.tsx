@@ -17,6 +17,11 @@ export type IntroCardItem = {
   contact: string | null;
   acceptedCount?: number;
   example?: boolean;
+  demoExample?: boolean;
+  keywordFallback?: boolean;
+  onchainStatus?: string;
+  onchainLabel?: string;
+  lockHref?: string;
 };
 
 function cleanSentence(text: string): string {
@@ -91,8 +96,12 @@ export function IntroCard({
             </h2>
           </div>
         </div>
-        {item.example || item.demo ? (
-          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Example</span>
+        {item.example || item.demoExample ? (
+          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">
+            {item.demoExample ? "Demo example" : "Example"}
+          </span>
+        ) : item.demo ? (
+          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Demo persona</span>
         ) : null}
       </div>
 
@@ -101,9 +110,28 @@ export function IntroCard({
 
       <div className="mt-5">
         <p className="text-[13px] font-medium text-ink-muted">Why you fit</p>
+        {item.keywordFallback ? (
+          <p className="mt-2 text-[13px] font-medium text-ink-muted">Keyword match · model unavailable</p>
+        ) : null}
         <p className="mt-2 text-[15px] leading-[1.5] text-ink-secondary">{cleanSentence(whyA)}</p>
         <p className="mt-2 text-[15px] leading-[1.5] text-ink-secondary">{cleanSentence(whyB)}</p>
       </div>
+
+      {item.onchainStatus || item.onchainLabel ? (
+        <p className="mt-4 rounded-2xl bg-arc-blue-tint px-4 py-3 text-[14px] font-medium text-arc-blue">
+          Arc escrow · {item.onchainStatus || "linked"}
+          {item.onchainLabel ? ` · ${item.onchainLabel}` : ""}
+        </p>
+      ) : null}
+
+      {item.lockHref ? (
+        <a
+          href={item.lockHref}
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[16px] font-medium text-white"
+        >
+          Lock deposit on Arc
+        </a>
+      ) : null}
 
       {waiting ? (
         <p className="mt-6 rounded-2xl bg-brand-tint px-4 py-3 text-[15px] font-medium text-brand">

@@ -42,6 +42,15 @@ export type MatchScore = {
   rationale: string;
   wouldAccept: boolean;
   provider?: string;
+  fallback?: boolean;
+};
+
+export type MatchReputation = {
+  accepted: number;
+  declined: number;
+  spam: number;
+  expired: number;
+  uniqueCounterparties: number;
 };
 
 export type Bounty = {

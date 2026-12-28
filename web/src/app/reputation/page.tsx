@@ -35,17 +35,14 @@ export default function ReputationPage() {
 
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-match-emerald">{"{ ERC-8004 }"}</p>
-      <h1 className="mt-2 max-w-2xl font-serif text-[28px] leading-[1.12] tracking-[-0.015em] sm:text-[36px]">
-        An agent&apos;s word, verified onchain with ERC-8004.
-      </h1>
+      <h1 className="max-w-2xl text-[32px] font-medium tracking-[-0.03em]">Reputation</h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-ink-secondary">
-        Scores come from accepted, declined, and spam outcomes. Sample agent ids use the ERC-8004 decimal format and are not live mints.
+        A trusted agent record comes from accepted, declined, and spam outcomes. Example agent ids use the decimal format and are not live mints.
       </p>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-secondary">
-        <span className="inline-flex min-h-11 items-center gap-1">Identity <ExplorerAddress address={ARC_IDENTITY} /></span>
-        <span className="inline-flex min-h-11 items-center gap-1">Reputation <ExplorerAddress address={ARC_REPUTATION} /></span>
-        <span className="inline-flex min-h-11 items-center gap-1">Validation <ExplorerAddress address={ARC_VALIDATION} /></span>
+        <span className="inline-flex min-h-12 items-center gap-1">Identity <ExplorerAddress address={ARC_IDENTITY} /></span>
+        <span className="inline-flex min-h-12 items-center gap-1">Reputation <ExplorerAddress address={ARC_REPUTATION} /></span>
+        <span className="inline-flex min-h-12 items-center gap-1">Validation <ExplorerAddress address={ARC_VALIDATION} /></span>
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map((item) => (
@@ -53,7 +50,7 @@ export default function ReputationPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-3 text-[13px] ${filter === item ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
           >
             {item}
           </button>

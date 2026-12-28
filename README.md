@@ -42,7 +42,7 @@ flowchart LR
 | --- | --- |
 | `contracts/` | Stake escrow, bounty escrow, reputation recorder, timelocked fees |
 | `web/` | Profile, inbox, bounties, reputation, Arc wallet connect |
-| `service/` | MCP server so another assistant can act as your agent |
+| `service/` | Optional local stdio MCP server. The hosted endpoint is `/api/mcp` in the web app |
 | `scripts/` | Deployer helper and Arc testnet deploy |
 
 Offer, seek, chat, bounty briefs, and contact handles stay offchain. The chain stores agent ids, settlement addresses, commitment hashes, amounts, and outcomes.
@@ -97,17 +97,66 @@ env -u DATABASE_URL npm run dev
 
 Open http://127.0.0.1:3000.
 
-MCP server, with the app already running:
+Hosted MCP, with the app already running. Open Me, choose Connect ChatGPT or Claude, and create a personal token if the client needs one. The token is shown once. Pairc stores only a hash.
+
+```text
+https://pairc.xyz/api/mcp
+```
+
+Locally the same endpoint is `http://127.0.0.1:3000/api/mcp`. Claude, Cursor, and MCP Inspector send `Authorization: Bearer <token>`. ChatGPT signs in with OAuth.
+
+Connect ChatGPT:
+
+OpenAI’s current help article says custom MCP servers are added from Plugins, and Developer mode is no longer required. The documented availability is ChatGPT Business and Enterprise/Edu on the web.
+
+1. Sign in to Pairc and open Me.
+2. On ChatGPT web, open Plugins, select the plus button, then Add custom MCP server.
+3. Enter `https://pairc.xyz/api/mcp`, choose OAuth, accept the risk warning, and create the plugin. Sign in to Pairc when ChatGPT asks.
+
+Connect Claude in three steps:
+
+1. Sign in to Pairc, open Me, and create a token. Leave “Allow my agent to answer intros” off unless you want the agent to record yes or no.
+2. In Claude, add a custom connector for the hosted MCP URL.
+3. Sign in with OAuth, or paste `Authorization: Bearer <token>` if the client asks for a header.
+
+Claude Desktop can use the JSON snippet from the dialog. Claude Code:
+
+```bash
+claude mcp add --transport http pairc https://pairc.xyz/api/mcp --header "Authorization: Bearer <token>"
+```
+
+Cursor `mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "pairc": {
+      "url": "https://pairc.xyz/api/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, and `pairc_draft_bounty`. `pairc_respond_intro` appears only when that token allows answering intros, and it records an offchain yes or no. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
+
+ChatGPT and Claude.ai can use OAuth. Pairc publishes protected-resource metadata, authorization-server metadata, dynamic client registration, PKCE with S256, and the RFC 9207 `iss` parameter. The token response echoes the MCP `resource`. The consent screen asks before connecting and leaves intro replies off by default.
+
+The older local stdio server still works with a 24-hour read key:
 
 ```bash
 cd service
-# Issue a 24-hour read key from My Agent and set PAIRC_AGENT_TOKEN in the client environment.
+# Issue a 24-hour read key from Connect your agent and set PAIRC_AGENT_TOKEN.
 PAIRC_API_URL=http://127.0.0.1:3000 node src/mcp.mjs
 ```
 
-Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit.
-
-The MCP server exposes profile and inbox reads plus local drafts. Only the user submits changes in Pairc. No payment or signing tool is available.
+Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit. Each fallback is logged with its reason and without the key or prompt. Each proposal stores which provider wrote each rationale.
 
 ## Environment
 
@@ -119,10 +168,16 @@ Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate
 | `DATABASE_URL` | Yes on Vercel and other hosts | Postgres connection string. The app runs migrations on startup. Local dev falls back to PGlite when this is unset. |
 | `SESSION_SECRET` | Recommended on Vercel | Signs the wallet session cookie. Use at least 32 characters. If it is unset, the app stores a generated secret in the database. Local dev uses a fixed fallback. |
 | `OPENAI_API_KEY` | No | Enables the language-model matcher. Unset uses the mock matcher. |
+| `OPENAI_BASE_URL` | No | OpenAI-compatible API base. Production uses `https://anymodel.org/v1`. |
+| `OPENAI_MODEL` | No | Matcher model. Production uses `gpt-5.6-luna`. |
+| `OPENAI_MATCH_RATE_LIMIT` | No | Model calls allowed per minute on one instance. Defaults to 300. |
+| `OPENAI_MATCH_CONCURRENCY` | No | Parallel model calls. Defaults to 5, and is capped at 6. |
 | `CIRCLE_API_KEY` | No | Circle developer-controlled agent wallets. |
 | `CIRCLE_ENTITY_SECRET` | No | Required together with `CIRCLE_API_KEY`. |
 | `CIRCLE_WALLET_SET_ID` | No | Required for opt-in provisioning through My Agent. |
 | `CRON_SECRET` | No | Protects `/api/cron/sync`. If unset, the cron route stays disabled. Vercel sends `Authorization: Bearer $CRON_SECRET`. |
+| `PAIRC_ORIGIN` | Yes on a deployed host | Canonical HTTPS origin. The hosted MCP URL and OAuth metadata are built from it, for example `https://pairc.xyz`. |
+| `PAIRC_MCP_RATE_LIMIT` | No | Hosted MCP requests allowed per token per minute. Defaults to 60. |
 | `PAIRC_RPC_URL` | No | Arc RPC for the chain indexer. Defaults to `https://rpc.testnet.arc.io`. |
 | `CHAIN_SYNC_CONFIRMATIONS` | No | Confirmed-block lag before the indexer writes events. Defaults to 3. |
 

@@ -36,6 +36,8 @@ type ProposalRow = {
   score_b: number;
   rationale_a: string;
   rationale_b: string;
+  provider_a: string;
+  provider_b: string;
   commitment: string;
   status_a: ProposalStatus;
   status_b: ProposalStatus;
@@ -70,6 +72,8 @@ function mapProposal(row: ProposalRow): Proposal {
     scoreB: Number(row.score_b),
     rationaleA: row.rationale_a,
     rationaleB: row.rationale_b,
+    providerA: row.provider_a || "",
+    providerB: row.provider_b || "",
     commitment: row.commitment,
     statusA: row.status_a,
     statusB: row.status_b,
@@ -140,10 +144,16 @@ async function seedOnce(): Promise<void> {
     );
   }
 
-  // Refresh stored intro copy and scores so the preview matches the current matcher.
+  await refreshMissingProposalScores();
+}
+
+/** Score only proposals that do not already have both rationales. */
+export async function refreshMissingProposalScores(): Promise<number> {
   const proposals = await sql<ProposalRow>("select * from proposals");
+  let scored = 0;
   for (const row of proposals) {
     if (row.id.startsWith("sample-spam-dispute:")) continue;
+    if (row.rationale_a?.trim() && row.rationale_b?.trim()) continue;
     const profiles = await sql<ProfileRow>("select * from profiles where id = $1 or id = $2", [
       row.profile_a,
       row.profile_b,
@@ -155,11 +165,21 @@ async function seedOnce(): Promise<void> {
     if (!result.propose) continue;
     await sql(
       `update proposals
-       set score_a = $2, score_b = $3, rationale_a = $4, rationale_b = $5
+       set score_a = $2, score_b = $3, rationale_a = $4, rationale_b = $5, provider_a = $6, provider_b = $7
        where id = $1`,
-      [row.id, result.scoreA.score, result.scoreB.score, result.scoreA.rationale, result.scoreB.rationale],
+      [
+        row.id,
+        result.scoreA.score,
+        result.scoreB.score,
+        result.scoreA.rationale,
+        result.scoreB.rationale,
+        result.scoreA.provider || "",
+        result.scoreB.provider || "",
+      ],
     );
+    scored += 1;
   }
+  return scored;
 }
 
 export async function getProfileByOwner(ownerKey: string): Promise<Profile | null> {
@@ -240,6 +260,7 @@ export async function runMatching(ownerKey: string): Promise<Proposal[]> {
   if (!me) return [];
   const others = (await listProfiles()).filter((p) => p.id !== me.id);
   const created: Proposal[] = [];
+  const pending: Profile[] = [];
 
   for (const other of others) {
     const existing = await sql<ProposalRow>(
@@ -247,31 +268,39 @@ export async function runMatching(ownerKey: string): Promise<Proposal[]> {
        where (profile_a = $1 and profile_b = $2) or (profile_a = $2 and profile_b = $1)`,
       [me.id, other.id],
     );
-    if (existing[0]) continue;
+    if (!existing[0]) pending.push(other);
+  }
 
-    const result = await negotiate(me, other);
-    if (!result.propose) continue;
-
-    const id = randomUUID();
-    const commitment = commitmentFor([me.id, other.id, result.scoreA.rationale, result.scoreB.rationale]);
-    await sql(
-      `insert into proposals
-        (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, commitment, demo)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [
-        id,
-        me.id,
-        other.id,
-        result.scoreA.score,
-        result.scoreB.score,
-        result.scoreA.rationale,
-        result.scoreB.rationale,
-        commitment,
-        me.demo || other.demo,
-      ],
-    );
-    const row = await sql<ProposalRow>("select * from proposals where id = $1", [id]);
-    if (row[0]) created.push(mapProposal(row[0]));
+  const { llmConcurrency } = await import("./match");
+  const width = llmConcurrency();
+  for (let index = 0; index < pending.length; index += width) {
+    const batch = pending.slice(index, index + width);
+    const results = await Promise.all(batch.map(async (other) => ({ other, result: await negotiate(me, other) })));
+    for (const { other, result } of results) {
+      if (!result.propose) continue;
+      const id = randomUUID();
+      const commitment = commitmentFor([me.id, other.id, result.scoreA.rationale, result.scoreB.rationale]);
+      await sql(
+        `insert into proposals
+          (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, provider_a, provider_b, commitment, demo)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [
+          id,
+          me.id,
+          other.id,
+          result.scoreA.score,
+          result.scoreB.score,
+          result.scoreA.rationale,
+          result.scoreB.rationale,
+          result.scoreA.provider || "",
+          result.scoreB.provider || "",
+          commitment,
+          me.demo || other.demo,
+        ],
+      );
+      const row = await sql<ProposalRow>("select * from proposals where id = $1", [id]);
+      if (row[0]) created.push(mapProposal(row[0]));
+    }
   }
   return created;
 }
@@ -302,6 +331,7 @@ export async function inboxFor(ownerKey: string): Promise<
       myStatus: ProposalStatus;
       theirStatus: ProposalStatus;
       myRationale: string;
+      myProvider: string;
       revealedContact: string | null;
       canDispute: boolean;
       onchain: OnchainIntroView | null;
@@ -331,6 +361,7 @@ export async function inboxFor(ownerKey: string): Promise<
       myStatus,
       theirStatus,
       myRationale: iAmA ? proposal.rationaleA : proposal.rationaleB,
+      myProvider: iAmA ? proposal.providerA : proposal.providerB,
       revealedContact: bothYes ? other.contact : null,
       canDispute: canDisputeSpam({
         myStatus,

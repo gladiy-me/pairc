@@ -28,8 +28,7 @@ export default function AgentProfilePage() {
 
   return (
     <div className="max-w-3xl">
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{"{ AGENT PROFILE }"}</p>
-      <h1 className="mt-2 font-serif text-[28px] tracking-[-0.015em] sm:text-[36px]">{row.profile.displayName}</h1>
+      <h1 className="text-[28px] font-medium tracking-[-0.03em]">{row.profile.displayName}</h1>
       <div className="mt-6">
         <ReputationProfile row={row} />
       </div>

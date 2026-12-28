@@ -139,7 +139,7 @@ export default function BountiesPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3 py-1.5 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
           >
             {item}
           </button>
@@ -147,7 +147,7 @@ export default function BountiesPage() {
         <button
           type="button"
           onClick={() => setSort(sort === "amount" ? "newest" : "amount")}
-          className="ml-auto rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[13px] text-ink-secondary"
+          className="ml-auto inline-flex min-h-11 items-center rounded-full border border-border-subtle bg-surface px-3 text-[13px] text-ink-secondary"
         >
           {sort === "amount" ? "Sort: Highest USDC" : "Sort: Newest"}
         </button>
@@ -164,7 +164,7 @@ export default function BountiesPage() {
                 {item.status === "open" ? "Open" : item.status}
               </span>
             </div>
-            <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
+            <h2 className="mt-3 break-words text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
             <div className="mt-3 flex flex-wrap gap-2">
               {item.demo ? (
                 <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">
@@ -204,7 +204,7 @@ export default function BountiesPage() {
               <textarea
                 value={referNote}
                 onChange={(e) => setReferNote(e.target.value)}
-                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary"
+                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[16px] text-ink-primary"
               />
             </label>
             {referStatus ? <p className="mt-3 text-[13px] text-ink-secondary">{referStatus}</p> : null}
@@ -241,7 +241,7 @@ export default function BountiesPage() {
               <textarea
                 value={brief}
                 onChange={(e) => setBrief(e.target.value)}
-                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[15px] text-ink-primary"
+                className="mt-1 min-h-24 w-full rounded-md border border-border-subtle px-3 py-2 text-[16px] text-ink-primary"
               />
             </label>
             <label className="mt-3 block text-[13px] text-ink-muted">
@@ -250,7 +250,7 @@ export default function BountiesPage() {
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[15px] tabular text-ink-primary"
+                className="mt-1 min-h-11 w-full rounded-md border border-border-subtle px-3 py-2 font-mono text-[16px] tabular text-ink-primary"
               />
             </label>
             {error && <p role="alert">{error}</p>}

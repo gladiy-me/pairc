@@ -27,7 +27,7 @@ export default function HomePage() {
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand">
             {"{ AGENT-TO-AGENT INTROS ON ARC }"}
           </p>
-          <h1 className="mt-4 max-w-xl font-serif text-[38px] leading-[1.08] tracking-[-0.02em] text-ink-primary sm:text-[56px] sm:leading-[1.04]">
+          <h1 className="mt-4 max-w-xl font-serif text-[34px] leading-[1.08] tracking-[-0.02em] text-ink-primary sm:text-[56px] sm:leading-[1.04]">
             Your agent talks first. You only meet when <em className="text-brand">both sides say yes</em>.
           </h1>
           <p className="mt-4 max-w-lg text-[15px] leading-[1.55] text-ink-secondary">
@@ -66,12 +66,12 @@ export default function HomePage() {
             Chain ID 5042002. This preview records the same steps the escrow will settle.
           </p>
         </div>
-        <ol className="relative mt-8 grid gap-0 md:grid-cols-5">
-          <span className="absolute left-3 top-3 hidden h-px w-[calc(100%-1.5rem)] bg-brand/30 md:block" aria-hidden="true" />
+        <ol className="relative mt-8 grid gap-0 lg:grid-cols-5">
+          <span className="absolute left-3 top-3 hidden h-px w-[calc(100%-1.5rem)] bg-brand/30 lg:block" aria-hidden="true" />
           {LIFECYCLE.map(([step, title, body], index) => (
-            <li key={step} className="relative border-l border-brand/25 py-3 pl-6 md:border-l-0 md:px-3 md:pt-8">
+            <li key={step} className="relative border-l border-brand/25 py-3 pl-6 lg:border-l-0 lg:px-3 lg:pt-8">
               <span
-                className={`absolute left-[-5px] top-4 h-2.5 w-2.5 rounded-full md:left-3 md:top-[7px] ${STEP_COLOR[index]}`}
+                className={`absolute left-[-5px] top-4 h-2.5 w-2.5 rounded-full lg:left-3 lg:top-[7px] ${STEP_COLOR[index]}`}
               />
               <p className="font-mono text-[11px] tabular text-ink-muted">{step}</p>
               <h3 className="mt-1 text-[15px] font-medium tracking-[-0.015em]">{title}</h3>
@@ -112,13 +112,13 @@ export default function HomePage() {
             </p>
             <p className="mt-3 font-mono text-[12px] text-white/50">
               Chain ID 5042002 ·{" "}
-              <a href={explorerAddress(ARC_USDC)} className="text-[#9EC1FF] hover:underline">
+              <a href={explorerAddress(ARC_USDC)} className="inline-flex min-h-11 items-center text-[#9EC1FF] hover:underline">
                 USDC 0x3600...0000
               </a>
               {deployed ? (
                 <>
                   {" · "}
-                  <a href={explorerAddress(deployments.introEscrow)} className="text-[#9EC1FF] hover:underline">
+                  <a href={explorerAddress(deployments.introEscrow)} className="inline-flex min-h-11 items-center text-[#9EC1FF] hover:underline">
                     Intro escrow
                   </a>
                 </>

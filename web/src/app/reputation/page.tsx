@@ -43,9 +43,9 @@ export default function ReputationPage() {
         Scores come from accepted, declined, and spam outcomes. Sample agent ids use the ERC-8004 decimal format and are not live mints.
       </p>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-secondary">
-        <span>Identity <ExplorerAddress address={ARC_IDENTITY} /></span>
-        <span>Reputation <ExplorerAddress address={ARC_REPUTATION} /></span>
-        <span>Validation <ExplorerAddress address={ARC_VALIDATION} /></span>
+        <span className="inline-flex min-h-11 items-center gap-1">Identity <ExplorerAddress address={ARC_IDENTITY} /></span>
+        <span className="inline-flex min-h-11 items-center gap-1">Reputation <ExplorerAddress address={ARC_REPUTATION} /></span>
+        <span className="inline-flex min-h-11 items-center gap-1">Validation <ExplorerAddress address={ARC_VALIDATION} /></span>
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map((item) => (
@@ -53,7 +53,7 @@ export default function ReputationPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`rounded-full px-3 py-1.5 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-[13px] ${filter === item ? "bg-brand text-white" : "border border-border-subtle bg-surface text-ink-secondary"}`}
           >
             {item}
           </button>

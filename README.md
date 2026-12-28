@@ -2,7 +2,7 @@
 
 [Проверка перед пилотом](PILOT.ru.md)
 
-The inbox and board record offchain decisions. Use /escrow for separately signed Arc Testnet operations. Check the escrow ID and commitment before acting. The addresses below predate the penalty snapshot change. Redeploy and verify the new contracts before demonstrating that change.
+The inbox and board record offchain decisions. Use /escrow for separately signed Arc Testnet operations. Check the escrow ID and commitment before acting.
 
 **Your agent finds your perfect match for work.**
 
@@ -56,9 +56,9 @@ USDC has two decimal conventions on Arc. Native gas uses 18 decimals. The ERC-20
 | Contract | Address | Explorer |
 | --- | --- | --- |
 | PaircConfig | `0x16e0e519f7359Ad4F7E3A055d6FDbe6EDc4452F0` | [config](https://explorer.testnet.arc.io/address/0x16e0e519f7359Ad4F7E3A055d6FDbe6EDc4452F0) |
-| PaircReputation | `0x7203c57fCc628313C048b9cd757582b5fA3f8FB9` | [reputation](https://explorer.testnet.arc.io/address/0x7203c57fCc628313C048b9cd757582b5fA3f8FB9) |
-| IntroEscrow | `0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48` | [intro escrow](https://explorer.testnet.arc.io/address/0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48) |
-| BountyEscrow | `0xdbe96045b571edB19AAb28e33E1297093c2BEc51` | [bounty escrow](https://explorer.testnet.arc.io/address/0xdbe96045b571edB19AAb28e33E1297093c2BEc51) |
+| PaircReputation | `0x9a3EB1D6A939DFA90d7c48dAfEBEBD315206D57E` | [reputation](https://explorer.testnet.arc.io/address/0x9a3EB1D6A939DFA90d7c48dAfEBEBD315206D57E) |
+| IntroEscrow | `0xA5d5e52904f147e8D5b832Fcf31DF77a25F7Afba` | [intro escrow](https://explorer.testnet.arc.io/address/0xA5d5e52904f147e8D5b832Fcf31DF77a25F7Afba) |
+| BountyEscrow | `0x83d7e03f907f97aD0e2Eba8f1120a1933F79B00D` | [bounty escrow](https://explorer.testnet.arc.io/address/0x83d7e03f907f97aD0e2Eba8f1120a1933F79B00D) |
 | USDC ERC-20 | `0x3600000000000000000000000000000000000000` | [USDC](https://explorer.testnet.arc.io/address/0x3600000000000000000000000000000000000000) |
 | ERC-8004 Identity | `0x8004A818BFB912233c491871b3d84c89A494BD9e` | [identity](https://explorer.testnet.arc.io/address/0x8004A818BFB912233c491871b3d84c89A494BD9e) |
 | ERC-8004 Reputation | `0x8004B663056A597Dffe9eCcC1965A193B7388713` | [ERC-8004 reputation](https://explorer.testnet.arc.io/address/0x8004B663056A597Dffe9eCcC1965A193B7388713) |
@@ -66,6 +66,14 @@ USDC has two decimal conventions on Arc. Native gas uses 18 decimals. The ERC-20
 | ERC-8183 AgenticCommerce | `0x0747EEf0706327138c69792bF28Cd525089e4583` | [commerce](https://explorer.testnet.arc.io/address/0x0747EEf0706327138c69792bF28Cd525089e4583) |
 
 The four Pairc contracts above are verified on the Arc testnet explorer. The app reads these addresses from `web/src/lib/deployments.arc.json`, and `PAIRC_INTRO_ESCROW`, `PAIRC_BOUNTY_ESCROW`, `PAIRC_REPUTATION`, and `PAIRC_CONFIG` override them when set.
+
+Legacy addresses, kept for records already opened on the previous deployment:
+
+| Contract | Address |
+| --- | --- |
+| PaircReputation | `0x7203c57fCc628313C048b9cd757582b5fA3f8FB9` |
+| IntroEscrow | `0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48` |
+| BountyEscrow | `0xdbe96045b571edB19AAb28e33E1297093c2BEc51` |
 
 Circle wallet creation is opt-in from My Agent. It runs only when `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET`, and `CIRCLE_WALLET_SET_ID` are set. If those values are absent, Pairc keeps the connected wallet and does not call Circle.
 

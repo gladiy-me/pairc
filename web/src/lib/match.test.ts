@@ -202,8 +202,8 @@ test("circle wallets fall back when keys are absent", async () => {
 
 test("arc deployment file publishes the live escrow addresses", () => {
   const deployments = readDeployments();
-  assert.equal(deployments.introEscrow, "0x93C4fbDeE9e14ADd647c5dF92979B468386BbB48");
-  assert.equal(deployments.bountyEscrow, "0xdbe96045b571edB19AAb28e33E1297093c2BEc51");
+  assert.equal(deployments.introEscrow, "0xA5d5e52904f147e8D5b832Fcf31DF77a25F7Afba");
+  assert.equal(deployments.bountyEscrow, "0x83d7e03f907f97aD0e2Eba8f1120a1933F79B00D");
   assert.equal(escrowsDeployed(deployments), true);
 });
 

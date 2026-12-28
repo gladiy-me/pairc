@@ -19,16 +19,14 @@
 }
 .pair-stem {
   display: inline-block;
-  /* Clip anything above the stem so a fallback font cannot show a tittle. */
-  clip-path: inset(0.44em 0 0 0);
 }
 .pair-tittle {
-  --mark-w: 0.4em;
+  --mark-w: 0.17em;
   position: absolute;
   left: 0.1394em;
   width: var(--mark-w);
   height: calc(var(--mark-w) * 100 / 120);
-  bottom: 0.86em;
+  bottom: 0.87em;
   transform: translateX(-50%);
   overflow: visible;
   pointer-events: none;

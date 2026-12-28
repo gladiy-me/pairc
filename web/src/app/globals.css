@@ -10,23 +10,23 @@
   --color-ink-muted: #6b6b66;
   --color-border-subtle: #ecece8;
   --color-border-strong: #d9d9d3;
-  --color-brand: #467dff;
-  --color-brand-hover: #3568e6;
-  --color-brand-tint: #eef3ff;
-  --color-logo-blue: #467dff;
-  --color-logo-orange: #ff8028;
-  --color-arc-blue: #467dff;
-  --color-arc-blue-hover: #3568e6;
-  --color-arc-blue-tint: #eef3ff;
+  --color-brand: #4425d4;
+  --color-brand-hover: #3118ab;
+  --color-brand-tint: #f0edff;
+  --color-logo-cyan: #00b6ea;
+  --color-logo-magenta: #fa337d;
+  --color-arc-blue: #4425d4;
+  --color-arc-blue-hover: #3118ab;
+  --color-arc-blue-tint: #f0edff;
   --color-match-emerald: #0e6f4a;
   --color-match-emerald-hover: #0a5739;
   --color-match-emerald-tint: #e6f5ee;
   --color-signal-terracotta: #9a3f08;
   --color-signal-terracotta-tint: #fff1e6;
-  --color-live: #ff8028;
-  --color-live-tint: #fff4eb;
-  --color-bounty: #ff8028;
-  --color-bounty-tint: #fff4eb;
+  --color-live: #4425d4;
+  --color-live-tint: #f0edff;
+  --color-bounty: #b40d52;
+  --color-bounty-tint: #f0edff;
   --color-escrow-amber: #9a3f08;
   --color-escrow-amber-tint: #fff1e6;
   --font-serif: var(--font-instrument), Georgia, serif;
@@ -65,12 +65,12 @@ select {
 }
 
 ::selection {
-  background: #e8f0ff;
-  color: #1840b8;
+  background: #f0edff;
+  color: #3118ab;
 }
 
 :focus-visible {
-  outline: 2px solid #467dff;
+  outline: 2px solid #4425d4;
   outline-offset: 2px;
 }
 
@@ -79,90 +79,13 @@ select {
 }
 
 .dot-grid {
-  background-color: #e8f0ff;
-  background-image: radial-gradient(#c5d6f5 1px, transparent 1px);
+  background-color: #f0edff;
+  background-image: radial-gradient(#d6cdf9 1px, transparent 1px);
   background-size: 24px 24px;
-}
-
-.pairc-wordmark {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  padding-top: 0.34em;
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-
-.pairc-i {
-  position: relative;
-  display: inline-block;
-}
-
-.pairc-tittle {
-  position: absolute;
-  left: 50%;
-  top: -0.38em;
-  display: flex;
-  align-items: center;
-  gap: 0.1em;
-  transform: translateX(-50%);
-}
-
-.pairc-tittle i,
-.pairc-tittle b {
-  display: block;
-  font-style: normal;
-}
-
-.pairc-tittle i {
-  width: 0.34em;
-  height: 0.16em;
-  border-radius: 999px;
-  background: #467dff;
-}
-
-.pairc-tittle b {
-  width: 0.18em;
-  height: 0.18em;
-  border-radius: 0.04em;
-  background: #ff8028;
-}
-
-.pairc-mark-animate .pairc-node,
-.pairc-mark-join .pairc-node {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.pairc-mark-join .pairc-node-blue {
-  animation: pairc-join-blue 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.pairc-mark-join .pairc-node-orange {
-  animation: pairc-join-orange 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .intro-card-glow {
   animation: pairc-mutual-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes pairc-join-blue {
-  from {
-    transform: translate(-10px, 8px);
-  }
-  to {
-    transform: translate(0, 0);
-  }
-}
-
-@keyframes pairc-join-orange {
-  from {
-    transform: translate(10px, -8px);
-  }
-  to {
-    transform: translate(0, 0);
-  }
 }
 
 @keyframes pairc-mutual-glow {
@@ -170,55 +93,10 @@ select {
     box-shadow: 0 10px 30px -18px rgba(20, 20, 20, 0.28);
   }
   45% {
-    box-shadow: 0 0 0 3px #ff8028, 0 18px 40px -16px rgba(255, 128, 40, 0.45);
+    box-shadow: 0 0 0 3px #4425d4, 0 18px 40px -16px rgba(68, 37, 212, 0.45);
   }
   100% {
     box-shadow: 0 10px 30px -18px rgba(20, 20, 20, 0.28);
-  }
-}
-
-.pairc-mark-animate .pairc-node-blue {
-  animation: pairc-lock-blue 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.pairc-mark-animate .pairc-node-orange {
-  animation: pairc-lock-orange 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
-}
-
-.pairc-mark-animate .pairc-node-white {
-  animation: pairc-lock-white 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
-}
-
-@keyframes pairc-lock-blue {
-  from {
-    opacity: 0;
-    transform: translateY(-1800px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pairc-lock-orange {
-  from {
-    opacity: 0;
-    transform: translate(1600px, 1200px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-}
-
-@keyframes pairc-lock-white {
-  from {
-    opacity: 0;
-    transform: translate(-1600px, 1200px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, 0);
   }
 }
 
@@ -232,8 +110,6 @@ select {
     scroll-behavior: auto !important;
   }
 
-  .pairc-mark-animate .pairc-node,
-  .pairc-mark-join .pairc-node,
   .intro-card-glow {
     animation: none !important;
     opacity: 1;

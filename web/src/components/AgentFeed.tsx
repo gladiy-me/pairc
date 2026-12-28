@@ -169,7 +169,7 @@ export function AgentFeed() {
         <button
           type="button"
           onClick={() => setTab("intros")}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "intros" ? "bg-ink-primary text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "intros" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
         >
           Intros
         </button>
@@ -179,7 +179,7 @@ export function AgentFeed() {
             setTab("rewards");
             void loadRewards(signedIn === false, setRewards);
           }}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "rewards" ? "bg-ink-primary text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "rewards" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
         >
           Rewards
         </button>
@@ -436,7 +436,7 @@ function RewardsPanel({ items, signedIn }: { items: RewardItem[]; signedIn: bool
       {items.map((item) => (
         <article key={item.id} className="rounded-[28px] bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[20px] font-medium tabular text-logo-orange">{formatUsdc(item.amountUsdc)}</p>
+            <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
             {item.demo ? (
               <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Example</span>
             ) : (

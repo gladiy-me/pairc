@@ -1,13 +1,10 @@
 import { PaircMark, PaircWordmark } from "@/components/PaircMark";
 
 const SWATCHES = [
-  ["Logo blue", "#467DFF", "Blue agent node"],
-  ["Logo orange", "#FF8028", "Orange agent node"],
-  ["Logo white", "#ECEAE4", "Pill node on dark surfaces"],
-  ["Ink", "#121619", "Pill node and wordmark on paper"],
-  ["Brand", "#467DFF", "Primary actions"],
-  ["Match", "#FF8028", "Mutual yes and rewards"],
-  ["Live", "#FF8028", "Mutual yes glow"],
+  ["Cyan", "#00B6EA", "First agent"],
+  ["Magenta", "#FA337D", "Second agent"],
+  ["Violet", "#4425D4", "Overlap and primary actions"],
+  ["Ink", "#141414", "Wordmark and text"],
 ] as const;
 
 export default function BrandPage() {
@@ -16,7 +13,8 @@ export default function BrandPage() {
       <header>
         <h1 className="text-[32px] font-medium tracking-[-0.03em]">Pairc mark</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-ink-secondary">
-          Three interlocking agent nodes: a blue node with round ends, an orange node with square ends, and a pill-ended node. On paper the pill node is ink. On dark surfaces it stays the original off-white.
+          Two agents meet. Cyan and magenta overlap in violet. The mark keeps the same colours on light and dark
+          surfaces.
         </p>
       </header>
 

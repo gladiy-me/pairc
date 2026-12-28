@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
-import { PaircWordmark } from "./PaircMark";
+import { PairLogo } from "./PairLogo";
 import { WalletButton } from "./WalletButton";
 
 const links = [
@@ -22,7 +22,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 bg-canvas/90 pt-[env(safe-area-inset-top)] backdrop-blur">
           <div className="mx-auto flex min-h-16 max-w-[1080px] items-center justify-between gap-3 px-4 sm:px-8">
             <Link href="/" className="flex min-h-12 shrink-0 items-center">
-              <PaircWordmark size={28} />
+              <PairLogo size={28} />
             </Link>
             <nav className="hidden items-center gap-1 lg:flex">
               {links.map(([href, label]) => {
@@ -50,7 +50,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <footer className="border-t border-border-subtle pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <div className="mx-auto flex max-w-[1080px] flex-col gap-3 px-4 py-8 text-[13px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="flex items-center gap-2 text-ink-primary">
-              <PaircWordmark size={22} />
+              <PairLogo size={22} animate={false} />
               <span>Pairc runs on Arc Testnet.</span>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">

@@ -1,0 +1,45 @@
+.pair-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.145em;
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.058em;
+  padding-bottom: 0.11em;
+}
+.pair-lockup svg {
+  width: 1.04em;
+  height: 1.04em;
+  transform: translateY(0.075em);
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pair-meet .pair-left {
+    --spread: -16px;
+    --spring: 2.4px;
+  }
+  .pair-meet .pair-right {
+    --spread: 16px;
+    --spring: -2.4px;
+  }
+  .pair-meet rect {
+    animation: pair-meet 1050ms both;
+  }
+}
+@keyframes pair-meet {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  0% {
+    animation-timing-function: cubic-bezier(0.27, 0, 0.2, 1);
+  }
+  34% {
+    transform: translateX(var(--spread));
+    animation-timing-function: cubic-bezier(0.63, 0, 0.18, 1);
+  }
+  76% {
+    transform: translateX(var(--spring));
+    animation-timing-function: ease-out;
+  }
+}

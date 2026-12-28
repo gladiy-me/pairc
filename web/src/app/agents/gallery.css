@@ -1,7 +1,7 @@
 .portraits .pg-story {
   display: inline-block;
   margin-top: 12px;
-  color: #204ecd;
+  color: #4425d4;
   font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -27,7 +27,7 @@
   letter-spacing: -0.04em;
 }
 .portraits em {
-  color: #295ae4;
+  color: #4425d4;
   font-style: normal;
 }
 .portraits p {
@@ -82,7 +82,7 @@
   font-size: 15px;
 }
 .portraits button:hover {
-  color: #2859e2;
+  color: #4425d4;
 }
 .portraits .pg-dark,
 .pg-buttons button {
@@ -92,11 +92,11 @@
 }
 .portraits .pg-dark {
   color: white;
-  background: #181919;
+  background: #4425d4;
   border-color: transparent;
 }
 .portraits .pg-dark:hover {
-  background: #2859e2;
+  background: #3118ab;
   color: white;
 }
 .pg-bar {

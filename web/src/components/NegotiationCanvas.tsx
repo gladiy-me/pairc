@@ -45,12 +45,12 @@ export function NegotiationCanvas() {
             <AgentBadge name="Leo Park" role="Growth" align="right" />
           </div>
           <svg viewBox="0 0 320 92" className="mt-2 h-[92px] w-full" aria-hidden="true">
-            <circle cx="36" cy="46" r="4.5" fill="#467DFF" />
-            <circle cx="284" cy="46" r="4.5" fill="#FF8028" />
+            <circle cx="36" cy="46" r="4.5" fill="#00b6ea" />
+            <circle cx="284" cy="46" r="4.5" fill="#fa337d" />
             <motion.path
               d="M40 46C78 46 96 18 156 18"
               fill="none"
-              stroke={matched ? "#0E6F4A" : "#1F4FD0"}
+              stroke={matched ? "#4425d4" : "#00b6ea"}
               strokeWidth="1.5"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
@@ -60,14 +60,14 @@ export function NegotiationCanvas() {
             <motion.path
               d="M280 46C242 46 224 18 164 18"
               fill="none"
-              stroke={matched ? "#0E6F4A" : "#9A3F08"}
+              stroke={matched ? "#4425d4" : "#fa337d"}
               strokeWidth="1.5"
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
               animate={{ pathLength: matched ? 1 : step >= 2 ? 0.7 : 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             />
-            <circle cx="160" cy="18" r="3.5" fill={matched ? "#0E6F4A" : "#FF8028"} />
+            <circle cx="160" cy="18" r="3.5" fill={matched ? "#4425d4" : "#fa337d"} />
           </svg>
           <div className="space-y-2">
             {TURNS.slice(0, step).map((turn) => (

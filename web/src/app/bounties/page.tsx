@@ -185,7 +185,7 @@ export default function BountiesPage() {
         {visible.map((item) => (
           <article key={item.id} className="rounded-[28px] bg-surface p-6 shadow-card">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[20px] font-medium tabular text-logo-orange">{formatUsdc(item.amountUsdc)}</p>
+              <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
               <span className="rounded-full bg-live-tint px-2 py-0.5 text-[12px] text-ink-primary">
                 {item.onchain ? item.onchain.label : item.status === "open" ? "Open" : item.status}
               </span>

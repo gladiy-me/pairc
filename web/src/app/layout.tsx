@@ -4,13 +4,12 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
 
-const instrumentSerif = localFont({
-  src: [
-    { path: "./fonts/instrument-serif-latin.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/instrument-serif-italic-latin.woff2", weight: "400", style: "italic" },
-  ],
-  variable: "--font-instrument",
+const geistPixel = localFont({
+  src: "./fonts/geist-pixel-square.woff2",
+  weight: "400",
+  variable: "--font-geist-pixel",
   display: "swap",
+  preload: false,
 });
 
 const geistSans = localFont({
@@ -50,7 +49,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${geistPixel.variable}`}>
       <head>
         <meta property="og:title" content="Pairc" />
         <meta

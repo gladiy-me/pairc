@@ -30,10 +30,10 @@ const SAMPLE: IntroCardItem = {
   id: "example-feed",
   demo: true,
   example: true,
-  role: "Auditor",
-  offer: "Reviewed four Arc USDC contracts this quarter and has a January opening.",
+  role: "Smart contract auditor",
+  offer: "Reviewed four USDC contracts on Arc and can start next week.",
   rationale:
-    "Your agent looked for someone who can review a contract before launch. This person has a January opening and already audits USDC apps.",
+    "Your agent looked for someone who can review a contract before launch. Their experience includes the same token and network you use.",
   myStatus: "pending",
   theirStatus: "pending",
   displayName: "Aisha Rahman",
@@ -217,7 +217,7 @@ export function AgentFeed() {
         <button
           type="button"
           onClick={() => setTab("intros")}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "intros" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[14px] font-normal ${tab === "intros" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
         >
           Intros
         </button>
@@ -227,18 +227,18 @@ export function AgentFeed() {
             setTab("rewards");
             void loadRewards(signedIn === false, setRewards);
           }}
-          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[15px] font-medium ${tab === "rewards" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+          className={`inline-flex min-h-12 items-center rounded-full px-4 text-[14px] font-normal ${tab === "rewards" ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
         >
           Rewards
         </button>
       </div>
 
-      <h1 className="mt-6 text-[28px] font-medium tracking-[-0.03em]">{tab === "rewards" ? "Rewards" : "Your agent"}</h1>
+      <h1 className="mt-6 pair-title">{tab === "rewards" ? "Rewards" : signedIn === false ? "Sample introduction" : "Your agent"}</h1>
       <p className="mt-2 text-[15px] leading-[1.5] text-ink-secondary">
         {tab === "rewards"
           ? "Offer a reward for a confirmed introduction. Fund it separately when you are ready."
           : signedIn === false
-            ? "This is an example of what your agent brings back. Continue to see real intros."
+            ? "Try either answer. This example stays on your device."
             : open.length > 0
               ? `Your agent found ${open.length} ${open.length === 1 ? "person" : "people"} worth a look.`
               : signedIn
@@ -271,7 +271,7 @@ export function AgentFeed() {
                   className="inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
                   onClick={() => setSample({ ...SAMPLE, myStatus: "accepted", theirStatus: "accepted" })}
                 >
-                  Show the example yes
+                  Simulate their acceptance
                 </button>
               ) : null}
               {sample.myStatus !== "pending" ? (

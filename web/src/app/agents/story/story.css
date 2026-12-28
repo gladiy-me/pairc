@@ -19,8 +19,6 @@
   height: 56px;
   font-size: 14px;
 }
-.ps nav span,
-.ps small,
 .ps code,
 .ps label,
 .ps output,
@@ -28,11 +26,14 @@
   font: 12px/1.5 var(--mono);
   letter-spacing: -0.02em;
 }
+.ps nav span,
+.ps small {
+  font: var(--pair-caption);
+}
 .ps small,
 .ps label {
   display: block;
   text-transform: uppercase;
-  letter-spacing: 0.025em;
 }
 .ps small b {
   display: inline-block;
@@ -84,27 +85,24 @@
 }
 .ps h1,
 .ps h2 {
-  font-weight: 550;
-  letter-spacing: -0.067em;
+  font: var(--pair-display);
+  letter-spacing: var(--pair-tracking);
   text-wrap: balance;
-  line-height: 1.02;
 }
 .ps h1 {
-  font-size: clamp(54px, 7vw, 87px);
   margin: 28px 0;
 }
 
 .ps h2 {
-  font-size: clamp(38px, 5vw, 62px);
+  font-size: clamp(26px, 3.2vw, 36px);
 }
 .ps em {
   font-style: normal;
   color: var(--accent);
 }
 .ps p {
-  font-size: clamp(17px, 1.6vw, 20px);
-  line-height: 1.48;
-  letter-spacing: -0.02em;
+  font-size: 16px;
+  line-height: 1.55;
   max-width: 640px;
   margin: 22px 0;
   color: #464644;
@@ -116,7 +114,7 @@
 .ps-end a {
   display: inline-block;
   margin-top: 8px;
-  font-size: 18px;
+  font-size: 15px;
   border-bottom: 1px solid;
   padding-bottom: 3px;
   color: var(--accent);
@@ -197,9 +195,6 @@
 .ps-inks {
   grid-template-columns: repeat(7, 1fr);
 }
-.ps-inks small {
-  font-size: 10px;
-}
 .ps-pair {
   grid-template-columns: 1fr 1fr;
 }
@@ -256,11 +251,7 @@
     gap: 32px;
   }
   .ps h1 {
-    font-size: clamp(39px, 11vw, 65px);
     margin: 18px 0;
-  }
-  .ps h2 {
-    font-size: clamp(30px, 8vw, 46px);
   }
   .ps p {
     margin: 16px 0;
@@ -310,8 +301,5 @@
   .ps dd:first-of-type {
     grid-column: 1/-1;
     color: #555;
-  }
-  .ps small {
-    font-size: 11px;
   }
 }

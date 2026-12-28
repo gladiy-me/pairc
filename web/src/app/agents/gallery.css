@@ -13,27 +13,23 @@
 }
 .portraits h1,
 .portraits h2 {
-  font-weight: 570;
-  letter-spacing: -0.06em;
-  line-height: 1.04;
+  font: var(--pair-display);
+  letter-spacing: var(--pair-tracking);
 }
 .portraits h1 {
-  font-size: clamp(42px, 5.6vw, 74px);
   overflow-wrap: anywhere;
   outline: none;
 }
 .portraits h2 {
   font-size: 24px;
-  letter-spacing: -0.04em;
 }
 .portraits em {
   color: #4425d4;
   font-style: normal;
 }
 .portraits p {
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: -0.022em;
+  font-size: 15px;
+  line-height: 1.55;
   color: #545551;
 }
 .pg-lead,
@@ -61,7 +57,7 @@
   border-block: 1px solid var(--line);
 }
 .portraits form label {
-  font-weight: 550;
+  font-size: 14px;
   margin-right: 10px;
 }
 .portraits form input {
@@ -77,9 +73,8 @@
 .portraits button {
   cursor: pointer;
   min-height: 44px;
-  letter-spacing: -0.02em;
-  font-weight: 520;
-  font-size: 15px;
+  font-weight: 400;
+  font-size: 14px;
 }
 .portraits button:hover {
   color: #4425d4;
@@ -102,7 +97,11 @@
 .pg-bar {
   padding: 24px 0 18px;
 }
-.portraits small,
+.portraits small {
+  font: var(--pair-caption);
+  text-transform: uppercase;
+  color: #595a55;
+}
 .pg-hash,
 .portraits dd {
   font:
@@ -155,7 +154,6 @@
 }
 .pg-single h1 {
   margin: 12px 0 18px;
-  font-size: clamp(36px, 4vw, 56px);
 }
 .pg-player {
   justify-content: center;
@@ -192,7 +190,7 @@
 }
 .portraits summary {
   cursor: pointer;
-  font-weight: 540;
+  font-weight: 500;
 }
 .portraits details p {
   margin-top: 16px;
@@ -236,9 +234,6 @@
   .pg-grid button {
     padding: 2px 8px 12px;
     font-size: 13px;
-  }
-  .portraits small {
-    font-size: 11px;
   }
   .portraits form input {
     font-size: 16px;

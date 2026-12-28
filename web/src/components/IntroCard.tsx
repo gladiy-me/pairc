@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { SampleFace } from "./Meeting";
 import { PaircMark } from "@/components/PaircMark";
 import { trustLine, whyYouFit } from "@/lib/introCopy";
 
@@ -88,19 +89,17 @@ export function IntroCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <PaircMark size={32} active={mutual} join={mutual} />
+          {item.example ? <SampleFace/> : <PaircMark size={32} active={mutual} join={mutual} />}
           <div>
-            <p className="text-[13px] text-ink-muted">{item.role}</p>
+            <p className="text-[13px] text-ink-muted">{item.example ? "Available next week" : item.role}</p>
             <h2 className="text-[24px] font-medium leading-tight tracking-[-0.03em] text-ink-primary sm:text-[28px]">
-              {mutual ? item.displayName : "Someone who fits"}
+              {mutual ? item.displayName : item.example ? item.role : "Someone who fits"}
             </h2>
           </div>
         </div>
-        {item.example || item.demoExample ? (
-          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">
-            {item.demoExample ? "Demo example" : "Example"}
-          </span>
-        ) : item.demo ? (
+        {item.demoExample ? (
+          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Demo example</span>
+        ) : !item.example && item.demo ? (
           <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Demo persona</span>
         ) : null}
       </div>

@@ -11,3 +11,8 @@ export function publicOrigin(request: Request): string {
 export function mcpResourceUrl(request: Request): string {
   return `${publicOrigin(request)}/api/mcp`;
 }
+
+/** RFC 9728 metadata URL for the MCP resource at /api/mcp. */
+export function protectedResourceMetadataUrl(request: Request): string {
+  return `${publicOrigin(request)}/.well-known/oauth-protected-resource/api/mcp`;
+}

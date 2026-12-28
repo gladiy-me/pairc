@@ -18,8 +18,6 @@ type CallRow = {
   createdAt: string;
 };
 
-const PRODUCTION_MCP = "https://pairc.xyz/api/mcp";
-
 export function ConnectAgentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return open ? <Access close={onClose} /> : null;
 }
@@ -44,7 +42,7 @@ function snippet(kind: "desktop" | "code" | "cursor", url: string, token: string
 }
 
 function Access({ close }: { close: () => void }) {
-  const [mcpUrl, setMcpUrl] = useState(PRODUCTION_MCP);
+  const [mcpUrl, setMcpUrl] = useState("");
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [calls, setCalls] = useState<CallRow[]>([]);
   const [name, setName] = useState("My agent");
@@ -58,7 +56,7 @@ function Access({ close }: { close: () => void }) {
     const res = await fetch("/api/agent/tokens");
     if (!res.ok) throw Error();
     const data = await res.json();
-    setMcpUrl(data.mcpUrl || PRODUCTION_MCP);
+    setMcpUrl(data.mcpUrl || "");
     setTokens(data.tokens || []);
     setCalls(data.calls || []);
   }
@@ -121,7 +119,7 @@ function Access({ close }: { close: () => void }) {
     setMessage("Copied.");
   }
 
-  const chatGptUrl = mcpUrl.startsWith("https://") ? mcpUrl : PRODUCTION_MCP;
+  const chatGptUrl = mcpUrl.startsWith("https://") ? mcpUrl : "";
 
   return (
     <Modal title="Connect your agent" close={close}>
@@ -158,14 +156,18 @@ function Access({ close }: { close: () => void }) {
             <li>On ChatGPT web, open Plugins.</li>
             <li>Select the plus button, then Add custom MCP server.</li>
             <li>
-              Enter <span className="font-mono text-[13px] text-ink-primary">{chatGptUrl}</span> and choose OAuth.
+              Enter{" "}
+              <span className="font-mono text-[13px] text-ink-primary">
+                {chatGptUrl || "the public HTTPS MCP URL"}
+              </span>{" "}
+              and choose OAuth.
             </li>
             <li>Accept the risk warning, create the plugin, then sign in to Pairc when ChatGPT asks.</li>
           </ol>
           <p className="mt-2 text-[13px] leading-[1.5] text-ink-muted">
             OpenAI currently documents custom MCP servers for ChatGPT Business and Enterprise on the web. Developer mode
             is no longer required.
-            {chatGptUrl !== mcpUrl ? " ChatGPT needs the public HTTPS URL, so this step uses https://pairc.xyz/api/mcp." : ""}
+            {mcpUrl && !chatGptUrl ? " ChatGPT needs a public HTTPS URL from the deployed host." : ""}
           </p>
         </section>
 

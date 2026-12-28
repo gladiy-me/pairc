@@ -61,7 +61,7 @@ cd web && npm install && env -u DATABASE_URL npm run dev
 
 Хостовый MCP, когда приложение уже запущено. Откройте Me, затем Connect ChatGPT or Claude. Токен показывается один раз. Pairc хранит только хеш.
 
-Адрес: `https://pairc.xyz/api/mcp`. Локально: `http://127.0.0.1:3000/api/mcp`. Claude и Cursor передают `Authorization: Bearer <token>`. ChatGPT входит через OAuth.
+Адрес: `${PAIRC_ORIGIN}/api/mcp`. Его показывает Connect your agent. Локально: `http://127.0.0.1:3000/api/mcp`. Claude и Cursor передают `Authorization: Bearer <token>`. ChatGPT входит через OAuth.
 
 Подключить ChatGPT:
 
@@ -69,7 +69,7 @@ cd web && npm install && env -u DATABASE_URL npm run dev
 
 1. Войдите в Pairc и откройте Me.
 2. В ChatGPT на сайте откройте Plugins, нажмите плюс, затем Add custom MCP server.
-3. Укажите `https://pairc.xyz/api/mcp`, выберите OAuth, примите предупреждение и создайте плагин. Когда ChatGPT попросит, войдите в Pairc.
+3. Укажите hosted MCP URL со страницы Me, выберите OAuth, примите предупреждение и создайте плагин. Когда ChatGPT попросит, войдите в Pairc.
 
 Подключить Claude за три шага:
 
@@ -80,7 +80,7 @@ cd web && npm install && env -u DATABASE_URL npm run dev
 Claude Desktop берёт JSON из диалога. Claude Code:
 
 ```bash
-claude mcp add --transport http pairc https://pairc.xyz/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http pairc "$PAIRC_ORIGIN/api/mcp" --header "Authorization: Bearer <token>"
 ```
 
 Cursor использует тот же URL и заголовок в `mcp.json`. MCP Inspector:

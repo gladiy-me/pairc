@@ -30,7 +30,15 @@ try {
   for (const file of files.filter((f) => !done.has(f))) {
     await client.query("begin");
     try {
-      await client.query(await readFile(path.join(dir, file), "utf8"));
+      const onNotice = (notice) => {
+        if (notice?.message) console.log(notice.message);
+      };
+      client.on("notice", onNotice);
+      try {
+        await client.query(await readFile(path.join(dir, file), "utf8"));
+      } finally {
+        client.off("notice", onNotice);
+      }
       await client.query("insert into schema_migrations (name) values ($1)", [file]);
       await client.query("commit");
       console.log(`migrate: applied ${file}`);

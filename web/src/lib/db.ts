@@ -54,7 +54,15 @@ async function migratePostgres(): Promise<void> {
     for (const file of (await migrationFiles()).filter((name) => !done.has(name))) {
       await client.query("begin");
       try {
-        await client.query(await readFile(path.join(dir, file), "utf8"));
+        const onNotice = (notice: { message?: string }) => {
+          if (notice.message) console.log(notice.message);
+        };
+        client.on("notice", onNotice);
+        try {
+          await client.query(await readFile(path.join(dir, file), "utf8"));
+        } finally {
+          client.off("notice", onNotice);
+        }
         await client.query("insert into schema_migrations (name) values ($1)", [file]);
         await client.query("commit");
       } catch (error) {
@@ -81,7 +89,11 @@ async function startLocal(): Promise<PGlite> {
     for (const file of (await migrationFiles()).filter((name) => !done.has(name))) {
       const migration = await readFile(path.join(dir, file), "utf8");
       await db.transaction(async (tx) => {
-        await tx.exec(migration);
+        await tx.exec(migration, {
+          onNotice: (notice) => {
+            if (notice.message) console.log(notice.message);
+          },
+        });
         await tx.query("insert into schema_migrations (name) values ($1)", [file]);
       });
     }

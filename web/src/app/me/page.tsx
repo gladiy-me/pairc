@@ -152,7 +152,7 @@ export default function MePage() {
       <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
         <h2 className="text-[18px] font-medium tracking-[-0.02em]">Your own agent</h2>
         <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
-          Connect ChatGPT with OAuth, or give Claude and Cursor a personal token. The hosted URL is ready after you sign in.
+          Connect ChatGPT with OAuth, or give Claude and Cursor a personal token. The hosted URL is ready.
         </p>
         <button
           type="button"

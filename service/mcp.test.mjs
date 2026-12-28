@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 test("stdio accepts JSON lines, drafts locally and has no write tools", () => {
   const messages = [
     ["initialize", { protocolVersion: "2025-06-18" }],
+    ["ping", {}],
     ["tools/list", {}],
     ["tools/call", { name: "pairc_draft_response", arguments: { proposalId: "intro", decision: "accepted" } }],
     ["tools/call", { name: "pairc_respond", arguments: { proposalId: "intro", decision: "accepted" } }],
@@ -24,8 +25,9 @@ test("stdio accepts JSON lines, drafts locally and has no write tools", () => {
     .split("\n")
     .map((line) => JSON.parse(line).result);
   assert.equal(replies[0].protocolVersion, "2025-06-18");
-  assert.equal(replies[1].tools.length, 5);
-  assert.equal(JSON.parse(replies[2].content[0].text).submitted, false);
-  assert.equal(replies[3].isError, true);
+  assert.deepEqual(replies[1], {});
+  assert.equal(replies[2].tools.length, 5);
+  assert.equal(JSON.parse(replies[3].content[0].text).submitted, false);
   assert.equal(replies[4].isError, true);
+  assert.equal(replies[5].isError, true);
 });

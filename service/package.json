@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/mcp.mjs",
-    "match": "node src/negotiate.mjs"
+    "match": "node src/negotiate.mjs",
+    "test": "node --test mcp.test.mjs"
   }
 }

@@ -127,6 +127,10 @@ async function handle(msg) {
     return;
   }
   if (msg.method === "notifications/initialized") return;
+  if (msg.method === "ping") {
+    send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    return;
+  }
   if (msg.method === "tools/list") {
     send({ jsonrpc: "2.0", id: msg.id, result: { tools } });
     return;

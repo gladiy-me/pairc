@@ -7,15 +7,17 @@ export function PaircMark({
   surface = "light",
   active = false,
   animate = false,
+  join = false,
   className = "",
 }: {
   size?: number;
   surface?: MarkSurface;
   active?: boolean;
   animate?: boolean;
+  join?: boolean;
   className?: string;
 }) {
-  const node = surface === "dark" ? "#ECEAE4" : "#121619";
+  const node = surface === "dark" ? "#ECEAE4" : "#141414";
   return (
     <svg
       width={size}
@@ -24,7 +26,7 @@ export function PaircMark({
       fill="none"
       aria-hidden="true"
       data-matched={active ? "true" : undefined}
-      className={`${animate ? "pairc-mark-animate" : ""} ${className}`}
+      className={`${animate ? "pairc-mark-animate" : ""} ${join ? "pairc-mark-join" : ""} ${className}`}
     >
       <g transform={MARK_TRANSFORM} fillRule="evenodd">
         <path className="pairc-node pairc-node-blue" fill="#467DFF" d={MARK_BLUE} />
@@ -50,7 +52,7 @@ export function PaircWordmark({
       <span
         className="pairc-wordmark"
         style={{
-          color: surface === "dark" ? "#ECEAE4" : "#121619",
+          color: surface === "dark" ? "#ECEAE4" : "#141414",
           fontSize: Math.round(size * 0.68),
         }}
       >

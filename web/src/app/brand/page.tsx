@@ -5,17 +5,16 @@ const SWATCHES = [
   ["Logo orange", "#FF8028", "Orange agent node"],
   ["Logo white", "#ECEAE4", "Pill node on dark surfaces"],
   ["Ink", "#121619", "Pill node and wordmark on paper"],
-  ["Brand", "#1F4FD0", "Buttons and text, AA on paper"],
-  ["Match", "#0E6F4A", "Mutual yes"],
-  ["Live", "#9A3F08", "Agent working, unread text"],
+  ["Brand", "#467DFF", "Primary actions"],
+  ["Match", "#FF8028", "Mutual yes and rewards"],
+  ["Live", "#FF8028", "Mutual yes glow"],
 ] as const;
 
 export default function BrandPage() {
   return (
     <div className="space-y-10">
       <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-brand">{"{ BRAND }"}</p>
-        <h1 className="mt-2 font-serif text-[36px] tracking-[-0.015em]">Pairc mark</h1>
+        <h1 className="text-[32px] font-medium tracking-[-0.03em]">Pairc mark</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-[1.55] text-ink-secondary">
           Three interlocking agent nodes: a blue node with round ends, an orange node with square ends, and a pill-ended node. On paper the pill node is ink. On dark surfaces it stays the original off-white.
         </p>

@@ -4,6 +4,14 @@ import { negotiate } from "./match";
 import { isErc8004AgentId } from "./agentId";
 import { canDisputeSpam, recordedSpamStatus, type DisputeStatus } from "./grief";
 import { DEMO_BOUNTIES, DEMO_PROFILES, DEMO_REPUTATION } from "./seed";
+import {
+  onchainBountyForRow,
+  onchainIntroForProposal,
+  onchainReputationForAgent,
+  type OnchainBountyView,
+  type OnchainIntroView,
+  type OnchainReputationView,
+} from "./chainIndex";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
 
 type ProfileRow = {
@@ -296,6 +304,7 @@ export async function inboxFor(ownerKey: string): Promise<
       myRationale: string;
       revealedContact: string | null;
       canDispute: boolean;
+      onchain: OnchainIntroView | null;
     }
   >
 > {
@@ -328,6 +337,7 @@ export async function inboxFor(ownerKey: string): Promise<
         theirStatus,
         disputeStatus: proposal.disputeStatus,
       }),
+      onchain: await onchainIntroForProposal(proposal.id, proposal.commitment),
     });
   }
   return out;
@@ -401,7 +411,7 @@ export async function disputeSpam(ownerKey: string, proposalId: string): Promise
   await sql("update proposals set dispute_status = 'open' where id = $1", [proposalId]);
 }
 
-export async function listBounties(): Promise<Bounty[]> {
+export async function listBounties(): Promise<Array<Bounty & { onchain: OnchainBountyView | null }>> {
   await ensureSeed();
   const rows = await sql<{
     id: string;
@@ -415,18 +425,23 @@ export async function listBounties(): Promise<Bounty[]> {
     match_summary: string;
     demo: boolean;
   }>("select * from bounties order by created_at desc");
-  return rows.map((r) => ({
-    id: r.id,
-    ownerKey: r.owner_key,
-    posterProfile: r.poster_profile,
-    brief: r.brief,
-    needCommitment: r.need_commitment,
-    amountUsdc: r.amount_usdc,
-    status: r.status,
-    connectorName: r.connector_name,
-    matchSummary: r.match_summary,
-    demo: Boolean(r.demo),
-  }));
+  const out = [];
+  for (const r of rows) {
+    out.push({
+      id: r.id,
+      ownerKey: r.owner_key,
+      posterProfile: r.poster_profile,
+      brief: r.brief,
+      needCommitment: r.need_commitment,
+      amountUsdc: r.amount_usdc,
+      status: r.status,
+      connectorName: r.connector_name,
+      matchSummary: r.match_summary,
+      demo: Boolean(r.demo),
+      onchain: r.demo ? null : await onchainBountyForRow(r.id, r.need_commitment),
+    });
+  }
+  return out;
 }
 
 export async function postBounty(ownerKey: string, brief: string, amountUsdc: string): Promise<Bounty> {
@@ -457,7 +472,9 @@ export async function referBounty(ownerKey: string, bountyId: string, note: stri
   );
 }
 
-export async function listReputation(): Promise<Array<Reputation & { profile: Profile }>> {
+export async function listReputation(): Promise<
+  Array<Reputation & { profile: Profile; onchain: OnchainReputationView | null }>
+> {
   await ensureSeed();
   const profiles = await listProfiles();
   const rows = await sql<{
@@ -469,23 +486,27 @@ export async function listReputation(): Promise<Array<Reputation & { profile: Pr
     unique_counterparties: number;
   }>("select * from reputation");
   const byId = new Map(rows.map((r) => [r.profile_id, r]));
-  return profiles
-    .filter((profile) => {
-      if (profile.demo) return true;
-      const r = byId.get(profile.id);
-      const outcomes = Number(r?.accepted ?? 0) + Number(r?.declined ?? 0) + Number(r?.spam ?? 0) + Number(r?.expired ?? 0);
-      return Boolean(profile.agentId) || outcomes > 0;
-    })
-    .map((profile) => {
-      const r = byId.get(profile.id);
-      return {
-        profile,
-        profileId: profile.id,
-        accepted: Number(r?.accepted ?? 0),
-        declined: Number(r?.declined ?? 0),
-        spam: Number(r?.spam ?? 0),
-        expired: Number(r?.expired ?? 0),
-        uniqueCounterparties: Number(r?.unique_counterparties ?? 0),
-      };
+  const out = [];
+  for (const profile of profiles) {
+    const r = byId.get(profile.id);
+    const onchain = profile.demo ? null : await onchainReputationForAgent(profile.agentId);
+    const accepted = onchain ? onchain.accepted : Number(r?.accepted ?? 0);
+    const declined = onchain ? onchain.declined : Number(r?.declined ?? 0);
+    const spam = onchain ? onchain.spam : Number(r?.spam ?? 0);
+    const expired = onchain ? onchain.expired : Number(r?.expired ?? 0);
+    const uniqueCounterparties = onchain ? onchain.uniqueCounterparties : Number(r?.unique_counterparties ?? 0);
+    const outcomes = accepted + declined + spam + expired;
+    if (!profile.demo && !profile.agentId && outcomes === 0) continue;
+    out.push({
+      profile,
+      profileId: profile.id,
+      accepted,
+      declined,
+      spam,
+      expired,
+      uniqueCounterparties,
+      onchain,
     });
+  }
+  return out;
 }

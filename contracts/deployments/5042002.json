@@ -12,6 +12,16 @@
   "treasury": "0xC5c1F7Ffa0A3D7db9c20B92332877ee801758C26",
   "usdc": "0x3600000000000000000000000000000000000000",
   "usdcDecimals": 6,
+  "deployTxs": {
+    "paircReputation": "0x8e6ae1ee0b65c897db476af1bc2fac2608d109a55ea9189e5e53734a13943622",
+    "introEscrow": "0x0b6ee9fe98bbd846c30c6c4dc136c890194b0ef8bfef7b125c7e0d42137a265e",
+    "bountyEscrow": "0x66b8686e0e39c6a938e2d8ce2289cdac935d02ea745aa9b5227a3d853b862181"
+  },
+  "deployBlocks": {
+    "paircReputation": 79665477,
+    "introEscrow": 79665482,
+    "bountyEscrow": 79665484
+  },
   "validationRegistry": "0x8004Cb1BF31DAf7788923b405b754f57acEB4272",
   "legacy": {
     "paircReputation": "0x7203c57fCc628313C048b9cd757582b5fA3f8FB9",

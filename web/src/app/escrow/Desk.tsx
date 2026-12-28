@@ -144,6 +144,11 @@ export function Desk({ kind, contract, config, initialAmount, commitment }: Prop
     const receipt = await client.waitForTransactionReceipt({ hash: tx, timeout: 90000 });
     if (receipt.transactionHash !== tx) throw Error("Transaction replaced. Check the wallet and reload the escrow.");
     if (receipt.status !== "success") throw Error("Transaction reverted.");
+    void fetch("/api/sync/tx", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hash: tx }),
+    }).catch(() => undefined);
     if (approve) {
       notify("Approval confirmed. Funding requires another signature.");
       return;

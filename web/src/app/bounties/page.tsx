@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/Modal";
+import { OnchainStatus } from "@/components/OnchainStatus";
 import { SettlementNote } from "@/components/SettlementNote";
 import { formatUsdc, shortHash } from "@/lib/format";
 
@@ -13,6 +14,7 @@ type Bounty = {
   needCommitment: string;
   demo: boolean;
   posterProfile: string;
+  onchain?: { label: string; txHash: string; bountyId: string } | null;
 };
 
 const FILTERS = ["All", "Engineering", "Growth", "Security / Audit", "Design", "Fundraising", "Community"] as const;
@@ -161,7 +163,7 @@ export default function BountiesPage() {
             <div className="flex items-center justify-between gap-3">
               <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
               <span className="rounded-full bg-bounty-tint px-2 py-0.5 text-[12px] text-bounty">
-                {item.status === "open" ? "Open" : item.status}
+                {item.onchain ? item.onchain.label : item.status === "open" ? "Open" : item.status}
               </span>
             </div>
             <h2 className="mt-3 text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
@@ -176,7 +178,21 @@ export default function BountiesPage() {
               </span>
             </div>
             <p className="mt-4 text-[13px] text-ink-muted">Escrow pays the connector after both people confirm.</p>
-            <SettlementNote kind="bounty" demo={item.demo} commitment={item.needCommitment} amount={item.amountUsdc} />
+            {item.onchain ? (
+              <p className="mt-2">
+                <OnchainStatus
+                  label={`Onchain #${item.onchain.bountyId} · ${item.onchain.label}`}
+                  txHash={item.onchain.txHash}
+                />
+              </p>
+            ) : null}
+            <SettlementNote
+              kind="bounty"
+              demo={item.demo}
+              commitment={item.needCommitment}
+              amount={item.amountUsdc}
+              indexed={Boolean(item.onchain)}
+            />
             <button
               type="button"
               onClick={() => {

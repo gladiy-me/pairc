@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { OnchainStatus } from "@/components/OnchainStatus";
 import { PaircMark } from "@/components/PaircMark";
 import { SettlementNote } from "@/components/SettlementNote";
 import { shortHash } from "@/lib/format";
@@ -21,6 +22,7 @@ type Item = {
   disputeStatus: "" | "open" | "upheld" | "overturned";
   canDispute: boolean;
   other: { displayName: string; role: string; offer: string; demo: boolean };
+  onchain?: { label: string; txHash: string; introId: string } | null;
 };
 
 type Filter = "proposed" | "mutual" | "archived";
@@ -205,6 +207,11 @@ export default function InboxPage() {
                       ? "Marked spam. You can dispute this slash."
                       : item.myRationale}
                 </span>
+                {item.onchain ? (
+                  <span className="mt-2 block">
+                    <OnchainStatus label={item.onchain.label} txHash={item.onchain.txHash} />
+                  </span>
+                ) : null}
                 <span className="mt-2 block text-[12px] font-medium text-brand md:hidden">Open intro</span>
               </span>
               <span className="flex flex-col items-end gap-2">
@@ -291,7 +298,15 @@ function IntroDetail({
           </div>
           <p className="font-mono text-[12px] tabular text-ink-muted">Commitment {shortHash(item.commitment)}</p>
         </div>
-        <SettlementNote kind="intro" demo={item.demo} commitment={item.commitment} />
+        {item.onchain ? (
+          <p className="mt-3">
+            <OnchainStatus
+              label={`Onchain #${item.onchain.introId} · ${item.onchain.label}`}
+              txHash={item.onchain.txHash}
+            />
+          </p>
+        ) : null}
+        <SettlementNote kind="intro" demo={item.demo} commitment={item.commitment} indexed={Boolean(item.onchain)} />
       </section>
 
       {item.myStatus === "pending" ? (

@@ -207,6 +207,13 @@ test("arc deployment file publishes the live escrow addresses", () => {
   assert.equal(escrowsDeployed(deployments), true);
 });
 
+test("arc deployment file records deploy blocks for backfill", async () => {
+  const file = await import("./deployments.arc.json");
+  assert.equal(file.default.deployBlocks.introEscrow, 79665482);
+  assert.equal(file.default.deployBlocks.bountyEscrow, 79665484);
+  assert.equal(file.default.deployBlocks.paircReputation, 79665477);
+});
+
 test("escrow deployment state stays off until both addresses exist", () => {
   assert.equal(escrowsDeployed({ introEscrow: "", bountyEscrow: "", paircReputation: "", config: "" }), false);
   assert.equal(

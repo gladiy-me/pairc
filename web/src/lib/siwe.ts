@@ -42,11 +42,10 @@ export async function verifySiweLogin(input: {
   if (parsed.chainId !== arcTestnet.id) return { error: "wrong chain" };
   if ((parsed.domain ?? "").toLowerCase() !== input.host) return { error: "wrong domain" };
   if (parsed.version !== "1") return { error: "invalid message" };
+  const localHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(input.host);
   const origin = process.env.PAIRC_ORIGIN
     ? new URL(process.env.PAIRC_ORIGIN).origin
-    : (process.env.NODE_ENV !== "production" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(input.host)
-        ? "http://"
-        : "https://") + input.host;
+    : ((process.env.NODE_ENV !== "production" || localHost) && localHost ? "http://" : "https://") + input.host;
   if (parsed.uri !== origin) return { error: "wrong URI" };
   if (
     !parsed.issuedAt ||

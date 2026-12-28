@@ -140,7 +140,7 @@ export default function AgentPage() {
       setStatus(data.error || "Could not save the profile.");
       return;
     }
-    setStatus(`Agent saved. New intros: ${data.proposalsCreated}.`);
+    setStatus(data.note || `Agent saved. New intros: ${data.proposalsCreated}.`);
   }
 
   return (

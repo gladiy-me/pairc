@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const viewer = await requireViewer(request);
   if (viewer instanceof Response) return viewer;
-  if (!(await allowMatch(viewer.key))) return json({ error: "Matching limit reached. Try again next minute." }, 429);
   const body = await readJson(request);
   const displayName = str(body.displayName, 80);
   const offer = str(body.offer, 800);
@@ -24,6 +23,14 @@ export async function POST(request: Request) {
       agentId: str(body.agentId, 78),
       locale: "en",
     });
+    if (!(await allowMatch(viewer.key))) {
+      return json({
+        profile,
+        proposalsCreated: 0,
+        matchingSkipped: true,
+        note: "Profile saved. Matching limit reached. Try again next minute.",
+      });
+    }
     const proposals = await runMatching(viewer.key);
     return json({ profile, proposalsCreated: proposals.length });
   } catch (error) {

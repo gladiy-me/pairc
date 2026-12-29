@@ -30,6 +30,7 @@ import { MatchList, Rewards, Deposits, Tx, FeedState } from "./Activity";
 import type { Discovery } from "@/lib/fit";
 import { SecurityPanel, SecurityNotice, type SecurityData } from "./Security";
 import { DiscoveryPanel } from "./DiscoveryPanel";
+import { GenesisLink } from "@/components/Genesis";
 import "./me.css";
 
 const tabs = ["Overview", "Matches", "Escrow", "Rewards", "Brief & AI"] as const;
@@ -266,6 +267,7 @@ function Workspace({ initial }: { initial: Me }) {
                 {m.profile?.role || "Set up your profile"}
                 <span className="network pixel">Arc Testnet</span>
               </p>
+              <div><GenesisLink key={m.profile?.id || "new"} /></div>
               <div
                 role="status"
                 className="agent-status"

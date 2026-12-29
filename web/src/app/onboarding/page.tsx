@@ -34,6 +34,10 @@ function remember(draft: Draft, step: number) {
   }
 }
 
+function afterProfile() {
+  return new URLSearchParams(location.search).get("from") === "genesis" ? "/genesis" : "/me";
+}
+
 export default function OnboardingPage() {
   const router = useRouter();
   const submitting = useRef(false);
@@ -80,7 +84,7 @@ export default function OnboardingPage() {
         const data = await res.json();
         if (current !== controller) return;
         if (data.profile?.offer && data.profile.seek) {
-          router.replace("/me");
+          router.replace(afterProfile());
           return;
         }
         setViewer(data.viewer?.name || "your account");
@@ -127,7 +131,7 @@ export default function OnboardingPage() {
         return;
       }
       try { window.sessionStorage.removeItem(KEY); } catch { /* Storage is optional. */ }
-      router.replace("/me");
+      router.replace(afterProfile());
     } catch {
       setStatus("Could not confirm the save. Check your connection and try again.");
     } finally {

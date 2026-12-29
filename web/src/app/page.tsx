@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { GenesisLink } from "@/components/Genesis";
 import { AgentFeed } from "@/components/AgentFeed";
 import { LandingStory } from "@/components/LandingStory";
 import { safeAuthorizeReturnPath } from "@/lib/oauthReturn";
@@ -26,7 +27,12 @@ export default function HomePage() {
   }, [signedIn]);
 
   if (signedIn === null) return <div className="min-h-[50dvh]" />;
-  if (signedIn) return <AgentFeed />;
-
-  return <LandingStory />;
+  return (
+    <>
+      <div className="flex justify-center border-b border-border-subtle">
+        <GenesisLink />
+      </div>
+      {signedIn ? <AgentFeed /> : <LandingStory />}
+    </>
+  );
 }

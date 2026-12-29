@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAccount } from "wagmi";
+import { WalletButton } from "@/components/WalletButton";
 
 const ROLES = ["Founder", "Builder", "Growth", "Designer", "Auditor", "Investor"];
 
@@ -23,68 +23,118 @@ type Draft = {
 
 const EMPTY: Draft = { offer: "", seek: "", displayName: "", contact: "", role: "Builder" };
 
+const KEY = "pairc-onboarding-draft";
+const LAST = QUESTIONS.length - 1;
+
+function remember(draft: Draft, step: number) {
+  try {
+    window.sessionStorage.setItem(KEY, JSON.stringify({ ...draft, step }));
+  } catch {
+    // When storage is blocked, the in-memory draft still works.
+  }
+}
+
 export default function OnboardingPage() {
   const router = useRouter();
-  const { address } = useAccount();
+  const submitting = useRef(false);
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [status, setStatus] = useState("");
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [session, setSession] = useState<"checking" | "guest" | "member" | "error">("checking");
+  const [viewer, setViewer] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const saved = window.sessionStorage.getItem("pairc-onboarding-draft");
-    if (saved) setDraft({ ...EMPTY, ...(JSON.parse(saved) as Draft) });
-    function load() {
-      fetch("/api/me")
-        .then(async (res) => {
-          setSignedIn(res.ok);
-          if (!res.ok) return;
-          const data = (await res.json()) as { profile: null | Draft & { role: string } };
-          const draft = window.sessionStorage.getItem("pairc-onboarding-draft");
-          if (draft) {
-            const parsed = { ...EMPTY, ...(JSON.parse(draft) as Draft) };
-            if (parsed.offer && parsed.seek && parsed.displayName) {
-              void save(parsed);
-              return;
-            }
-          }
-          if (data.profile?.offer && data.profile.seek && !saved) {
-            router.replace("/me");
-          }
-        })
-        .catch(() => setSignedIn(false));
+    try {
+      const raw = window.sessionStorage.getItem(KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      const restored = { ...EMPTY };
+      for (const { key } of QUESTIONS) {
+        if (typeof saved?.[key] === "string") restored[key] = saved[key];
+      }
+      if (ROLES.includes(saved?.role)) restored.role = saved.role;
+      const missing = QUESTIONS.findIndex(q => !restored[q.key].trim());
+      const available = missing < 0 ? LAST : missing;
+      setDraft(restored);
+      setStep(Number.isInteger(saved?.step) ? Math.min(available, Math.max(0, saved.step)) : available);
+    } catch {
+      // Ignore malformed drafts.
     }
-    load();
+  }, []);
+
+  useEffect(() => {
+    let current: AbortController | undefined;
+    async function load() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      setSession("checking");
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch("/api/me", { cache: "no-store", signal: controller.signal });
+        if (current !== controller) return;
+        if (res.status === 401) return setSession("guest");
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        if (current !== controller) return;
+        if (data.profile?.offer && data.profile.seek) {
+          router.replace("/me");
+          return;
+        }
+        setViewer(data.viewer?.name || "your account");
+        setSession("member");
+      } catch {
+        if (current === controller) setSession("error");
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void load();
     window.addEventListener("pairc:auth", load);
-    return () => window.removeEventListener("pairc:auth", load);
-    // Resume a finished draft after Continue. save is stable enough for this page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
+    return () => {
+      current?.abort();
+      current = undefined;
+      window.removeEventListener("pairc:auth", load);
+    };
+  }, [router, retry]);
 
   const question = QUESTIONS[step];
-  const value = question ? draft[question.key] : "";
+  const value = draft[question.key];
 
   async function save(next: Draft) {
-    window.sessionStorage.setItem("pairc-onboarding-draft", JSON.stringify(next));
-    const me = await fetch("/api/me");
-    if (!me.ok) {
-      setSignedIn(false);
-      setStatus("Continue to save this. Wallet choice comes next.");
-      return;
+    if (submitting.current || session !== "member") return;
+    submitting.current = true;
+    setSaving(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+        signal: controller.signal,
+      });
+      if (res.status === 401) {
+        setSession("guest");
+        setStatus("Session expired. Sign in again to save your answers.");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.profile) {
+        setStatus(data.error || "Could not save your profile. Try again.");
+        return;
+      }
+      try { window.sessionStorage.removeItem(KEY); } catch { /* Storage is optional. */ }
+      router.replace("/me");
+    } catch {
+      setStatus("Could not confirm the save. Check your connection and try again.");
+    } finally {
+      clearTimeout(timeout);
+      submitting.current = false;
+      setSaving(false);
     }
-    setSignedIn(true);
-    const res = await fetch("/api/profile", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...next, wallet: address ?? "" }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatus(data.error || "Could not save that.");
-      return;
-    }
-    window.sessionStorage.removeItem("pairc-onboarding-draft");
-    router.push("/me");
   }
 
   function advance() {
@@ -96,7 +146,7 @@ export default function OnboardingPage() {
     setStatus("");
     const next = { ...draft, [question.key]: value.trim() };
     setDraft(next);
-    window.sessionStorage.setItem("pairc-onboarding-draft", JSON.stringify(next));
+    remember(next, Math.min(step + 1, LAST));
     const nextStep = step + 1;
     if (nextStep < QUESTIONS.length) {
       setStep(nextStep);
@@ -106,9 +156,9 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-lg flex-col">
-      <p className="text-[14px] text-ink-muted">Your agent</p>
-      <h1 className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.03em]">
+    <div className="mx-auto flex max-w-lg flex-col">
+      <p className="text-[14px] text-ink-muted">Your agent · {step + 1} of {QUESTIONS.length}</p>
+      <h1 id="question" className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.03em]">
         {question ? question.prompt : "Ready when you are."}
       </h1>
 
@@ -129,13 +179,21 @@ export default function OnboardingPage() {
 
       {question?.key === "displayName" || question?.key === "contact" ? (
         <input
+          aria-labelledby="question"
+          maxLength={step === LAST ? 120 : 80}
+          disabled={saving}
           value={value}
-          onChange={(event) => setDraft({ ...draft, [question.key]: event.target.value })}
+          onChange={(event) => {
+            const next = { ...draft, [question.key]: event.target.value };
+            setDraft(next);
+            remember(next, step);
+            setStatus("");
+          }}
           placeholder={question.placeholder}
           className="mt-5 min-h-12 w-full rounded-2xl bg-surface px-4 text-[16px] text-ink-primary shadow-card outline-none"
         />
       ) : question ? (
-        <textarea
+        <textarea aria-labelledby="question" maxLength={800}
           value={value}
           onChange={(event) => setDraft({ ...draft, [question.key]: event.target.value })}
           placeholder={question.placeholder}
@@ -143,20 +201,30 @@ export default function OnboardingPage() {
         />
       ) : null}
 
-      {status ? <p className="mt-4 text-[14px] text-ink-secondary">{status}</p> : null}
+      {status ? <p role="status" className="mt-4 text-[14px] text-ink-secondary">{status}</p> : null}
 
-      <div className="mt-auto pt-8">
-        <button
-          type="button"
-          onClick={advance}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[16px] font-medium text-white"
-        >
-          {step < QUESTIONS.length - 1 ? "Continue" : signedIn ? "Find intros" : "Continue"}
-        </button>
+      <div className="pt-6">
+        {step === LAST && session === "guest" ? (
+          <WalletButton inline />
+        ) : step === LAST && session === "error" ? (
+          <button type="button" className="min-h-12 w-full rounded-full bg-brand text-white"
+            onClick={() => setRetry(n => n + 1)}>Could not check sign-in. Retry</button>
+        ) : (
+          <>
+            {step === LAST && session === "member" ? (
+              <p className="mb-3 text-sm text-ink-secondary">Signed in as {viewer}. Contact details are optional.</p>
+            ) : null}
+            <button type="button" onClick={advance} disabled={saving || (step === LAST && session === "checking")}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[16px] font-medium text-white disabled:opacity-60">
+              {step < LAST ? "Continue" : saving ? "Saving…" : session === "checking" ? "Checking sign-in…" : "Save profile"}
+            </button>
+          </>
+        )}
         {step > 0 ? (
           <button
             type="button"
-            onClick={() => setStep(step - 1)}
+            disabled={saving}
+            onClick={() => { setStep(step - 1); remember(draft, step - 1); setStatus(""); }}
             className="mt-2 inline-flex min-h-12 w-full items-center justify-center text-[15px] text-ink-secondary"
           >
             Back

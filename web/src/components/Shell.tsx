@@ -43,7 +43,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 );
               })}
             </nav>
-            <WalletButton />
+            {pathname === "/onboarding" ? <span className="font-mono text-xs text-ink-muted">Arc Testnet</span> : <WalletButton />}
           </div>
         </header>
         <main className="mx-auto max-w-[1080px] px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-8 lg:pb-12">{children}</main>

@@ -18,9 +18,9 @@ const erc20Balance = [
   },
 ] as const;
 
-export function WalletButton() {
+export function WalletButton({ inline = false }: { inline?: boolean }) {
   const { address, isConnected, chainId } = useAccount();
-  const { connect, connectors, isPending } = useConnect();
+  const { connect, connectors, isPending, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
@@ -45,12 +45,13 @@ export function WalletButton() {
   });
 
   useEffect(() => {
+    if (inline) return;
     function onDoc(event: MouseEvent) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
+  }, [inline]);
 
   function onConnect() {
     const injected = typeof window !== "undefined" && "ethereum" in window;
@@ -91,6 +92,7 @@ export function WalletButton() {
   }
 
   useEffect(() => {
+    if (inline) return;
     function load() {
       fetch("/api/me")
         .then(async (res) => {
@@ -113,7 +115,7 @@ export function WalletButton() {
     load();
     window.addEventListener("pairc:auth", load);
     return () => window.removeEventListener("pairc:auth", load);
-  }, [isConnected, address]);
+  }, [isConnected, address, inline]);
 
   async function signIn() {
     if (!address) {
@@ -165,10 +167,36 @@ export function WalletButton() {
   }
 
   useEffect(() => {
-    if (isConnected && !onArc) void ensureArc();
+    if (!inline && isConnected && !onArc) void ensureArc();
     // Switch once when a wallet connects on another chain.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConnected, onArc]);
+  }, [isConnected, onArc, inline]);
+
+  if (inline) {
+    const connected = isConnected && !!address;
+    return (
+      <div>
+        <p className="mb-4 text-sm text-ink-secondary">
+          {connected
+            ? "Sign a message to verify your wallet. No transaction or fee."
+            : "Connect a browser wallet to sign in on Arc Testnet. Your answers stay in this tab until you save."}
+        </p>
+        <button type="button" disabled={isPending || signing}
+          onClick={() => connected ? void signIn() : onConnect()}
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-4 font-medium text-white hover:bg-brand-hover disabled:opacity-60">
+          {signing ? "Waiting for signature…" : isPending ? "Connecting…" : connected ? "Sign in with " + shortAddress(address) : "Connect wallet"}
+        </button>
+        {!connected && (missing || connectError) ? (
+          <p role="alert" className="mt-3 text-sm text-ink-secondary">
+            {missing ? "No browser wallet detected. Enable a wallet extension or open pairc.xyz in your wallet’s browser." : "Connection canceled or unavailable. Check your wallet and try again."}
+          </p>
+        ) : null}
+        {connected && signError ? (
+          <p role="alert" className="mt-3 text-sm text-ink-secondary">Sign-in did not finish. Check Arc Testnet in your wallet and try again.</p>
+        ) : null}
+      </div>
+    );
+  }
 
   if (!isConnected || !address) {
     if (signedIn) {
@@ -216,7 +244,7 @@ export function WalletButton() {
         </button>
         {missing ? (
           <p className="absolute right-0 top-12 z-30 w-[min(16rem,calc(100vw-2rem))] rounded-md border border-border-subtle bg-surface p-3 text-[13px] text-ink-secondary shadow-card">
-            Choose a wallet on the next step. Install a browser wallet and switch it to Arc Testnet.
+            Enable a browser wallet or open pairc.xyz in your wallet’s browser.
           </p>
         ) : null}
       </div>

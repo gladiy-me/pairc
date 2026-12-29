@@ -10,6 +10,7 @@ const links = [
   ["/agent", "Agent"],
   ["/agents", "Portraits"],
   ["/bounties", "Rewards"],
+  ["/genesis", "Genesis"],
   ["/me", "Me"],
 ] as const;
 
@@ -76,7 +77,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
         <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <div className="grid grid-cols-4">
+          <div className="grid grid-cols-5">
             {links.map(([href, label]) => {
               const active =
                 href === "/agent"
@@ -86,7 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex min-h-12 items-center justify-center px-1 text-center text-[13px] leading-[1.55] ${active ? "text-ink-primary" : "text-ink-muted"}`}
+                  className={`flex min-h-12 items-center justify-center px-0.5 text-center text-[12px] leading-[1.55] ${active ? "text-ink-primary" : "text-ink-muted"}`}
                 >
                   {label}
                 </Link>

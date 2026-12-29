@@ -16,6 +16,7 @@ export async function requireViewer(request: Request): Promise<Viewer | Response
     "/api/inbox/respond",
     "/api/agent/tokens",
     "/api/profile",
+    "/api/genesis",
   ].includes(path);
   const limit = write
     ? sensitive

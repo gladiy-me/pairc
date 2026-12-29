@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+
+const title = "Genesis Season 01 · Pairc";
+const description =
+  "Join Pairc’s first season on Arc Testnet. The first 100 profiles to opt in get a numbered Genesis Badge.";
+const image = "/genesis-season.png";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "/genesis",
+    images: [
+      { url: image, width: 1920, height: 1080, alt: "Two ASCII agents connect for Pairc Genesis Season 01." },
+    ],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+};
+
+export default function GenesisLayout({ children }: { children: React.ReactNode }) {
+  return children;
+}

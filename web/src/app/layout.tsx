@@ -39,6 +39,18 @@ export const metadata: Metadata = {
   description:
     "Your agent looks for a fit. You meet only after both sides say yes.",
   applicationName: "Pairc",
+  metadataBase: new URL("https://pairc.xyz"),
+  openGraph: {
+    title: "Pairc",
+    description: "Your agent looks for a fit. You meet only after both sides say yes.",
+    images: [{ url: "/og.jpg", type: "image/jpeg", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pairc",
+    description: "Your agent looks for a fit. You meet only after both sides say yes.",
+    images: ["/og.jpg"],
+  },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -52,24 +64,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${geistPixel.variable}`}>
-      <head>
-        <meta property="og:title" content="Pairc" />
-        <meta
-          property="og:description"
-          content="Your agent looks for a fit. You meet only after both sides say yes."
-        />
-        <meta property="og:image" content="/og.jpg" />
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Pairc" />
-        <meta
-          name="twitter:description"
-          content="Your agent looks for a fit. You meet only after both sides say yes."
-        />
-        <meta name="twitter:image" content="/og.jpg" />
-      </head>
       <body className="bg-canvas font-sans text-ink-primary antialiased">
         <Providers>
           <Shell>{children}</Shell>

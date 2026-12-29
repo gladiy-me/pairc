@@ -154,6 +154,8 @@ export function WalletButton() {
       }
       if (window.location.pathname === "/oauth/authorize") {
         window.location.reload();
+      } else if (["/", "/agent"].includes(window.location.pathname)) {
+        window.location.assign("/me");
       }
     } catch (error) {
       setSignError(error instanceof Error ? error.message : "Wallet sign-in failed.");

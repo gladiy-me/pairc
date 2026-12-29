@@ -223,7 +223,7 @@ function Access({ close }: { close: () => void }) {
               checked={allowRespond}
               onChange={(e) => setAllowRespond(e.target.checked)}
             />
-            Allow my agent to answer intros
+            Let my agent decline or flag interest. Only I can approve contact sharing.
           </label>
           <p className="text-[14px] leading-[1.5] text-ink-muted">
             Off by default. When on, the agent can record yes or no. It cannot sign, pay, deposit, or handle keys.
@@ -309,7 +309,7 @@ function Access({ close }: { close: () => void }) {
                   disabled={busy}
                   onChange={(e) => post({ action: "permission", id: token.id, allowRespond: e.target.checked })}
                 />
-                Allow my agent to answer intros
+                Allow declines and interest only
               </label>
               <button
                 className="mt-3 inline-flex min-h-12 items-center rounded-full border border-border-strong px-4"

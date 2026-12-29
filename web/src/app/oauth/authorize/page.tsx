@@ -67,7 +67,7 @@ export default async function AuthorizePage({
         <input type="hidden" name="scope" value={query.scope} />
         <label className="flex items-start gap-2 text-sm leading-[1.5]">
           <input className="mt-1" type="checkbox" name="allow_respond" value="yes" />
-          Allow my agent to answer intros
+          Let my agent decline or flag interest. Only I can approve contact sharing.
         </label>
         <p className="text-sm leading-[1.5]">
           Off by default. When on, the agent can record yes or no on a pending intro. It still cannot sign, pay, or move

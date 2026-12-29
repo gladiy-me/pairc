@@ -4,6 +4,8 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
 
+export const dynamic = "force-dynamic";
+
 const geistPixel = localFont({
   src: "./fonts/geist-pixel-square.woff2",
   weight: "400",

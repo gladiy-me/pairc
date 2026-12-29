@@ -86,6 +86,19 @@ export default function BountiesPage() {
     return () => window.removeEventListener("pairc:auth", refresh);
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("create") === "1") setOpen(true);
+    const id = params.get("refer");
+    if (id && items.some(item => item.id === id && !item.demo)) setReferId(id);
+    else if (id) return;
+    if (id || params.has("create")) {
+      params.delete("create");
+      params.delete("refer");
+      history.replaceState(history.state, "", location.pathname + (params.size ? "?" + params : ""));
+    }
+  }, [items]);
+
   const visible = useMemo(() => {
     const filtered = items.filter((item) => matchesFilter(item.brief, filter));
     return [...filtered].sort((a, b) => (sort === "amount" ? Number(b.amountUsdc) - Number(a.amountUsdc) : 0));

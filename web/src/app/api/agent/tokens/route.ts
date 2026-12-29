@@ -5,6 +5,7 @@ import {
   revokeAgentToken,
   setAgentTokenRespond,
 } from "@/lib/agentTokens";
+import {securityEvent} from "@/lib/security";
 import { bad, json, readJson, requireViewer, str } from "@/lib/http";
 import { mcpResourceUrl } from "@/lib/publicOrigin";
 
@@ -41,16 +42,19 @@ export async function POST(request: Request) {
   const action = str(body.action, 20);
   if (action === "create") {
     const created = await createAgentToken(viewer.key, str(body.name, 80), body.allowRespond === true);
+    await securityEvent(viewer.key,"agent_created");
     return json({ ...created, mcpUrl: mcpResourceUrl(request) });
   }
   const id = str(body.id, 80);
   if (!id) return bad("id required");
   if (action === "revoke") {
     const revoked = await revokeAgentToken(viewer.key, id);
+    if(revoked)await securityEvent(viewer.key,"agent_revoked");
     return revoked ? json({ revoked: true }) : bad("Token not found", 404);
   }
   if (action === "permission") {
     const updated = await setAgentTokenRespond(viewer.key, id, body.allowRespond === true);
+    if(updated)await securityEvent(viewer.key,"permissions_changed");
     return updated ? json({ updated: true }) : bad("Token not found", 404);
   }
   return bad("Unknown action");

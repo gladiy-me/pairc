@@ -16,7 +16,8 @@ const cache = globalThis as unknown as {
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   if (databaseUrl !== "") {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    await ensurePostgres();
+    // Hosted schema changes run with the migration role, never the web role.
+    if (!published && !onVercel && process.env.NODE_ENV !== "production") await ensurePostgres();
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
   const building = process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";

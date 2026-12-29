@@ -36,7 +36,7 @@ export async function readViewer(request: Request): Promise<Viewer> {
   }
 
   // Local dev server only: the identity helper simulates a viewer when no host header exists.
-  if (identity.verified && identity.simulated) {
+  if (identity.verified && identity.simulated && process.env.NODE_ENV !== "production" && !process.env.DATABASE_URL?.trim()) {
     return {
       key: identity.sub,
       name: identity.name,

@@ -1,3 +1,4 @@
+import {securityEvent} from "@/lib/security";
 import { bad, json, readJson, requireViewer, str } from "@/lib/http";
 import { listOAuthConnections, revokeOAuthConnection, setOAuthConnectionRespond } from "@/lib/oauth";
 
@@ -32,10 +33,12 @@ export async function POST(request: Request) {
   if (!id) return bad("id required");
   if (action === "revoke") {
     const revoked = await revokeOAuthConnection(viewer.key, id);
+    if(revoked)await securityEvent(viewer.key,"oauth_revoked");
     return revoked ? json({ revoked: true }) : bad("Connection not found", 404);
   }
   if (action === "permission") {
     const updated = await setOAuthConnectionRespond(viewer.key, id, body.allowRespond === true);
+    if(updated)await securityEvent(viewer.key,"permissions_changed");
     return updated ? json({ updated: true }) : bad("Connection not found", 404);
   }
   return bad("Unknown action");

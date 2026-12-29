@@ -1,333 +1,526 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { encodeFunctionData } from "viem";
-import { useAccount, usePublicClient, useSendTransaction, useSwitchChain } from "wagmi";
+import { useEffect, useRef, useState } from "react";
 import { ConnectAgentModal } from "@/components/ConnectAgentModal";
-import { ARC_IDENTITY, arcTestnet, explorerTx } from "@/lib/chain";
-import { agentIdFromReceipt, agentRegistrationUri, identityRegistryAbi, portraitHref } from "@/lib/identity";
+import { Modal } from "@/components/Modal";
+import { isAddress, explorerAddress, arcTestnet } from "@/lib/chain";
+import type { MemberDeposit } from "@/lib/chainIndex";
+import { shortAddress, acceptanceRate } from "@/lib/format";
+import { formatAgentId } from "@/lib/agentId";
+import { portraitHref } from "@/lib/identity";
+import {
+  amount,
+  heldTotal,
+  unitsHeld,
+  openReward,
+  matchStatus,
+  memberMatch,
+  agentStatus,
+  type Connection,
+  type RecordRow,
+  type Reward,
+  type Me,
+  type Match,
+} from "@/lib/member";
+import { api, useFeed, useInbox, useMember } from "./useMember";
+import { Encounter, Portrait } from "./Portrait";
+import { BriefPanel, Register } from "./Brief";
+import { MatchList, Rewards, Deposits, Tx, FeedState } from "./Activity";
+import type { Discovery } from "@/lib/fit";
+import { SecurityPanel, SecurityNotice, type SecurityData } from "./Security";
+import { DiscoveryPanel } from "./DiscoveryPanel";
+import "./me.css";
 
-const STAKES = ["5", "10", "25"] as const;
-const CAPS = ["3", "5", "10"] as const;
+const tabs = ["Overview", "Matches", "Escrow", "Rewards", "Brief & AI"] as const;
+type Tab = (typeof tabs)[number];
+type Chain = { chainId: number; deployed: boolean; deposits: MemberDeposit[] };
 
-type Prefs = { stake: string; cap: string; mode: "builtin" | "mcp" };
-
-export default function MePage() {
-  const { address, chainId } = useAccount();
-  const client = usePublicClient({ chainId: arcTestnet.id });
-  const { sendTransactionAsync } = useSendTransaction();
-  const { switchChainAsync } = useSwitchChain();
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [offer, setOffer] = useState("");
-  const [seek, setSeek] = useState("");
-  const [contact, setContact] = useState("");
-  const [agentId, setAgentId] = useState("");
-  const [status, setStatus] = useState("");
-  const [prefs, setPrefs] = useState<Prefs>({ stake: "5", cap: "5", mode: "builtin" });
-  const [advanced, setAdvanced] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
-  const [circle, setCircle] = useState("");
-  const [available, setAvailable] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const [portraitTx, setPortraitTx] = useState("");
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("pairc-agent-prefs");
-    if (saved) setPrefs(JSON.parse(saved) as Prefs);
-    function load() {
-      fetch("/api/me")
-        .then(async (res) => {
-          if (res.status === 401) {
-            setSignedIn(false);
-            return;
-          }
-          setSignedIn(true);
-          const data = (await res.json()) as {
-            circleAddress: string | null;
-            canProvision: boolean;
-            profile: null | {
-              displayName: string;
-              role: string;
-              offer: string;
-              seek: string;
-              contact: string;
-              agentId: string;
-            };
-          };
-          setCircle(data.circleAddress || "");
-          setAvailable(data.canProvision);
-          if (data.profile) {
-            setName(data.profile.displayName);
-            setRole(data.profile.role);
-            setOffer(data.profile.offer);
-            setSeek(data.profile.seek);
-            setContact(data.profile.contact);
-            setAgentId(data.profile.agentId);
-            const savedTx = window.localStorage.getItem(`pairc-portrait-tx:${data.profile.agentId}`);
-            if (savedTx) setPortraitTx(savedTx);
-          }
-        })
-        .catch(() => setSignedIn(false));
-    }
-    load();
-    window.addEventListener("pairc:auth", load);
-    return () => window.removeEventListener("pairc:auth", load);
-  }, []);
-
-  async function save() {
-    window.localStorage.setItem("pairc-agent-prefs", JSON.stringify(prefs));
-    const res = await fetch("/api/profile", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        displayName: name,
-        role,
-        offer,
-        seek,
-        contact,
-        wallet: address ?? "",
-        agentId,
-      }),
-    });
-    const data = await res.json();
-    setStatus(res.ok ? data.note || "Saved." : data.error || "Could not save.");
-  }
-
-  async function registerAgent() {
-    if (!address) {
-      setStatus("Connect your wallet on Arc Testnet to register.");
-      return;
-    }
-    if (!client) {
-      setStatus("Arc Testnet is unavailable in this session.");
-      return;
-    }
-    setRegistering(true);
-    setStatus("");
-    try {
-      if (chainId !== arcTestnet.id) await switchChainAsync({ chainId: arcTestnet.id });
-      const origin = window.location.origin || "https://pairc.xyz";
-      const data = encodeFunctionData({
-        abi: identityRegistryAbi,
-        functionName: "register",
-        args: [agentRegistrationUri(origin)],
-      });
-      const hash = await sendTransactionAsync({
-        account: address,
-        chainId: arcTestnet.id,
-        to: ARC_IDENTITY,
-        data,
-      });
-      setStatus("Submitted. Waiting for Arc confirmation…");
-      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 90_000 });
-      if (receipt.status !== "success") throw new Error("Registration reverted.");
-      const nextId = agentIdFromReceipt(receipt);
-      if (!nextId) throw new Error("Registered event missing. Inspect the transaction before retrying.");
-      const res = await fetch("/api/profile", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          displayName: name,
-          role,
-          offer,
-          seek,
-          contact,
-          wallet: address,
-          agentId: nextId,
-        }),
-      });
-      const saved = await res.json();
-      if (!res.ok) throw new Error(saved.error || "Registered on Arc, but the profile did not save.");
-      setAgentId(nextId);
-      setPortraitTx(hash);
-      window.localStorage.setItem(`pairc-portrait-tx:${nextId}`, hash);
-      setStatus(`Registered as ERC-8004 #${nextId}.`);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message.slice(0, 240) : "Registration failed.");
-    } finally {
-      setRegistering(false);
-    }
-  }
-
-  async function provision() {
-    if (!window.confirm("Create a test wallet for your agent? Pairc controls this wallet. No funds are transferred.")) return;
-    setCreating(true);
-    try {
-      const res = await fetch("/api/agent/wallet", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ consent: true }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setCircle(data.address);
-        setStatus("Test wallet created.");
-      } else setStatus(data.error);
-    } catch {
-      setStatus("Wallet status unknown. Reload before retrying.");
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  if (signedIn === false) {
-    return (
-      <div className="mx-auto max-w-lg">
-        <h1 className="text-[28px] font-medium tracking-[-0.03em]">Me</h1>
-        <p className="mt-3 text-[16px] leading-[1.5] text-ink-secondary">
-          Continue to see your agent, contact details, and advanced settings.
-        </p>
-        <Link href="/onboarding" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-[16px] font-medium text-white">
-          Meet your agent
+function Guest() {
+  return (
+    <div className="guest">
+      <div>
+        <span className="pixel">Member workspace</span>
+        <h1>
+          Your agent, your network<span>.</span>
+        </h1>
+        <p>Keep introductions, deposits and your private brief together. You decide who gets to meet you.</p>
+        <Link className="yes" href="/onboarding">
+          Meet your agent ↗
         </Link>
       </div>
-    );
-  }
+      <div className="guest-art">
+        <Portrait owner="sample" id="" tx="" large />
+        <span className="pixel">Example portrait</span>
+      </div>
+      <ol>
+        {[
+          "Your Arc agent & portrait",
+          "Matches, escrow & rewards in one place",
+          "Private brief & ChatGPT/Claude MCP",
+        ].map((item, i) => (
+          <li key={item}>
+            <span className="pixel">0{i + 1}</span>
+            {item}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
+export default function MePage() {
+  const [session, setSession] = useState<Me | null | "error">();
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    function reload() {
+      controller.abort();
+      setSession(undefined);
+      setVersion((v) => v + 1);
+    }
+    function expire() {
+      controller.abort();
+      setSession(null);
+    }
+    window.addEventListener("pairc:session-expired", expire);
+    window.addEventListener("pairc:auth", reload);
+    fetch("/api/me", { signal: controller.signal, cache: "no-store" })
+      .then(async (res) => {
+        if (res.status === 401) return null;
+        if (!res.ok) throw Error();
+        return (await res.json()) as Me;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) setSession(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSession("error");
+      });
+    return () => {
+      controller.abort();
+      window.removeEventListener("pairc:session-expired", expire);
+      window.removeEventListener("pairc:auth", reload);
+    };
+  }, [version]);
   return (
-    <div className="mx-auto max-w-lg">
-      <h1 className="text-[28px] font-medium tracking-[-0.03em]">{name || "Me"}</h1>
-      <p className="mt-1 text-[15px] text-ink-muted">{role || "Your agent"}</p>
+    <div className="cabinet">
+      {session === undefined ? (
+        <p role="status">Opening workspace…</p>
+      ) : session === "error" ? (
+        <FeedState error retry={() => setVersion((v) => v + 1)} />
+      ) : session === null ? (
+        <Guest />
+      ) : (
+        <Workspace key={version} initial={session} />
+      )}
+    </div>
+  );
+}
 
-      <label className="mt-6 block text-[14px] text-ink-secondary">
-        What you are building
-        <textarea value={offer} onChange={(e) => setOffer(e.target.value)} className="mt-2 min-h-24 w-full rounded-3xl bg-surface px-4 py-3 text-[16px] shadow-card" />
-      </label>
-      <label className="mt-4 block text-[14px] text-ink-secondary">
-        Who you want to meet
-        <textarea value={seek} onChange={(e) => setSeek(e.target.value)} className="mt-2 min-h-24 w-full rounded-3xl bg-surface px-4 py-3 text-[16px] shadow-card" />
-      </label>
-      <label className="mt-4 block text-[14px] text-ink-secondary">
-        Contact, shown only after both say yes
-        <input value={contact} onChange={(e) => setContact(e.target.value)} className="mt-2 min-h-12 w-full rounded-2xl bg-surface px-4 text-[16px] shadow-card" />
-      </label>
-      <label className="mt-4 block text-[14px] text-ink-secondary">
-        Name
-        <input value={name} onChange={(e) => setName(e.target.value)} className="mt-2 min-h-12 w-full rounded-2xl bg-surface px-4 text-[16px] shadow-card" />
-      </label>
-
-      <button type="button" onClick={() => void save()} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-[16px] font-medium text-white">
-        Save
-      </button>
-      {status ? <p className="mt-3 text-[14px] text-ink-secondary">{status}</p> : null}
-
-      <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
-        <h2 className="text-[18px] font-medium tracking-[-0.02em]">Arc identity</h2>
-        <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
-          Register this agent on the Arc Testnet ERC-8004 Identity Registry. Pairc saves the agent id from the registration receipt.
-        </p>
-        {agentId ? (
-          <p className="mt-3 font-mono text-[14px] text-ink-primary">ERC-8004 #{agentId}</p>
-        ) : null}
-        <button
-          type="button"
-          disabled={registering}
-          onClick={() => void registerAgent()}
-          className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[15px] font-medium text-white disabled:opacity-60"
-        >
-          {registering ? "Registering…" : "Register my agent on Arc (ERC-8004)"}
-        </button>
-        {portraitTx && agentId ? (
-          <div className="mt-3 flex flex-col gap-2">
-            <Link href={portraitHref(portraitTx, agentId)} className="inline-flex min-h-12 items-center font-medium text-brand">
-              View your ASCII agent portrait
-            </Link>
-            <a
-              className="inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
-              href={explorerTx(portraitTx)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View registration on Arc explorer
-            </a>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-card">
-        <h2 className="text-[18px] font-medium tracking-[-0.02em]">Your own agent</h2>
-        <p className="mt-2 text-[14px] leading-[1.5] text-ink-secondary">
-          Connect ChatGPT with OAuth, or give Claude and Cursor a personal token. The hosted URL is ready.
-        </p>
-        <button
-          type="button"
-          onClick={() => setConnectOpen(true)}
-          className="mt-4 inline-flex min-h-12 items-center rounded-full bg-brand px-5 text-[15px] font-medium text-white"
-        >
-          Connect ChatGPT or Claude
-        </button>
-      </section>
-
-      <button type="button" onClick={() => setAdvanced((value) => !value)} className="mt-8 inline-flex min-h-12 items-center text-[15px] font-medium text-ink-secondary">
-        {advanced ? "Hide advanced" : "Advanced"}
-      </button>
-
-      {advanced ? (
-        <div className="mt-3 space-y-4 rounded-[28px] bg-surface p-5 shadow-card">
-          <p className="text-[14px] leading-[1.5] text-ink-secondary">
-            These stay out of the way unless you need them. Limits are saved on this device. Matching does not enforce them.
+function Workspace({ initial }: { initial: Me }) {
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((v) => v + 1);
+  const m = useMember(initial, refresh);
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(location.search).get("tab") === "matches" ? "Matches" : "Overview",
+  );
+  const [modal, open] = useState<"connect" | "portrait" | null>(null);
+  const nav = useRef<HTMLDivElement>(null);
+  const inbox = useInbox(revision, m.profile?.id);
+  const security = useFeed<SecurityData>("security", revision + inbox.poll);
+  const discovery = useFeed<Discovery>("match", revision + inbox.poll);
+  const reviewCount =
+    (discovery.data?.suggestions.length ?? 0) + (discovery.data?.checks.filter((q) => !q.answer).length ?? 0);
+  const [replay, setReplay] = useState(0);
+  const rep = useFeed<{ items: RecordRow[] }>("reputation", revision);
+  const rewards = useFeed<{ items: Reward[] }>("bounties", revision);
+  const chain = useFeed<Chain>("chain?mine=1", revision);
+  const grants = useFeed<{ connections: Connection[] }>("oauth/grants", revision);
+  const tokens = useFeed<{ tokens: Connection[] }>("agent/tokens", revision);
+  const connections = grants.data && tokens.data ? [...grants.data.connections, ...tokens.data.tokens] : undefined;
+  const { matches, meeting, event, setEvent } = inbox;
+  const active = matches?.filter(
+    (item) => memberMatch(item) && ["Pending", "Waiting", "Mutual yes"].includes(matchStatus(item)),
+  );
+  const pending = active?.filter((item) => matchStatus(item) === "Pending");
+  const own = m.profile?.id;
+  const record = rep.data?.items.find((row) => row.profileId === own);
+  const outcomes = record?.onchain || record;
+  const rate =
+    outcomes && outcomes.accepted + outcomes.declined + outcomes.spam > 0
+      ? acceptanceRate(outcomes.accepted, outcomes.declined, outcomes.spam) + "%"
+      : "—";
+  const deposits = chain.data?.chainId === arcTestnet.id ? chain.data.deposits : undefined;
+  const locked = deposits ? amount(heldTotal(deposits)) : "—";
+  const held = deposits?.filter((d) => d.direction === "sent" && unitsHeld(d) > 0n);
+  const available = rewards.data?.items.filter(openReward);
+  const mine = available?.filter((r) => r.posterProfile === own);
+  const requests = available?.filter((r) => r.posterProfile !== own);
+  const owner = own || m.wallet || initial.viewer.name;
+  const preview = <Portrait id={m.id} owner={owner} tx={m.tx} event={event} />;
+  const status =
+    m.busy === "find"
+      ? "Checking compatible briefs…"
+      : reviewCount && pending?.length === 0 && m.busy !== "save"
+        ? "Private matches ready to review"
+        : agentStatus(pending?.length, inbox.error, !!m.profile, m.busy === "save");
+  const connect = () => open("connect");
+  const portrait = () => open("portrait");
+  const briefs = () => go("Brief & AI");
+  const register = <Register member={m} setup={briefs} />;
+  const fallback = (error: boolean) => <FeedState error={error} retry={refresh} />;
+  function go(next: Tab, focus = false) {
+    setEvent(null);
+    setTab(next);
+    const button = nav.current?.querySelectorAll("button")[tabs.indexOf(next)];
+    if (focus) button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  async function respond(item: Match, choice: string) {
+    setEvent(null);
+    await m.perform(item.id, async () => {
+      try {
+        if (choice === "dispute") await api("inbox/dispute", { proposalId: item.id });
+        else
+          await api("inbox/respond", {
+            proposalId: item.id,
+            decision: choice,
+            confirmShare: choice === "accepted" || choice === "share",
+          });
+        m.setNote(
+          choice === "share"
+            ? "Sharing approved."
+            : choice === "dispute"
+              ? "Dispute submitted."
+              : choice === "accepted"
+                ? item.theirStatus === "accepted"
+                  ? ""
+                  : "You said yes."
+                : "Introduction passed.",
+        );
+      } finally {
+        refresh();
+      }
+    });
+  }
+  const list = (compact = false) =>
+    matches ? (
+      <MatchList
+        items={compact ? matches.slice(0, 3) : matches}
+        compact={compact}
+        agentId={m.id}
+        stake={m.savedPrefs.stake}
+        busy={!!m.busy || inbox.refreshing}
+        respond={respond}
+        browse={() => go("Matches")}
+        replay={(id) => {
+          setReplay((n) => n + 1);
+          setEvent({ kind: "mutual", id });
+        }}
+      />
+    ) : (
+      fallback(inbox.error)
+    );
+  const clear = () => {
+    open(null);
+    refresh();
+  };
+  const showRecord = (
+    <div className="record">
+      <div className="row">
+        <h3>Reputation</h3>
+        <Link href="/reputation">Details ↗</Link>
+      </div>
+      {rep.data ? (
+        <>
+          <p>
+            {record?.onchain ? "Onchain" : "Pairc"} acceptance rate · {rate}
           </p>
-          <label className="block text-[14px] text-ink-secondary">
-            Agent id
-            <input
-              value={agentId}
-              onChange={(e) => setAgentId(e.target.value.trim())}
-              placeholder="Decimal token id, including 0"
-              className="mt-2 min-h-12 w-full rounded-2xl border border-border-subtle px-4 font-mono text-[16px]"
-            />
-          </label>
-          <div>
-            <p className="text-[14px] text-ink-secondary">Minimum deposit</p>
-            <div className="mt-2 flex gap-2">
-              {STAKES.map((stake) => (
-                <button
-                  key={stake}
-                  type="button"
-                  onClick={() => setPrefs({ ...prefs, stake })}
-                  className={`min-h-12 flex-1 rounded-full text-[14px] ${prefs.stake === stake ? "bg-brand text-white" : "bg-surface-subtle"}`}
+          <p>
+            {outcomes?.accepted ?? 0} accepted · {outcomes?.declined ?? 0} declined · {outcomes?.spam ?? 0} spam marks
+          </p>
+          {record?.onchain && (
+            <p>
+              {record.onchain.markerFaults} marker faults · <Tx hash={record.onchain.txHash} />
+            </p>
+          )}
+        </>
+      ) : (
+        fallback(rep.error)
+      )}
+    </div>
+  );
+  return (
+    <>
+      <div className="member-header">
+        <div className="identity">
+          <div className="person">
+            <button className="portrait" onClick={portrait} aria-label="View full portrait">
+              {preview}
+            </button>
+            <div>
+              <h1>{m.profile?.displayName || initial.viewer.name || "Your agent"}</h1>
+              <p>
+                {m.profile?.role || "Set up your profile"}
+                <span className="network pixel">Arc Testnet</span>
+              </p>
+              <div
+                role="status"
+                className="agent-status"
+                data-state={inbox.error ? "offline" : meeting ? "paired" : pending?.length ? "ready" : "idle"}
+              >
+                {status}
+              </div>
+              {isAddress(m.wallet) && (
+                <a
+                  className="mono quiet"
+                  href={explorerAddress(m.wallet)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={m.wallet}
                 >
-                  {stake} USDC
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="text-[14px] text-ink-secondary">Weekly intro cap</p>
-            <div className="mt-2 flex gap-2">
-              {CAPS.map((cap) => (
-                <button
-                  key={cap}
-                  type="button"
-                  onClick={() => setPrefs({ ...prefs, cap })}
-                  className={`min-h-12 flex-1 rounded-full text-[14px] ${prefs.cap === cap ? "bg-brand text-white" : "bg-surface-subtle"}`}
-                >
-                  {cap}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="text-[14px] font-medium">Agent wallet</p>
-            <p className="mt-1 text-[14px] text-ink-secondary">Pairc can hold a test wallet. Your own wallet still signs deposits and rewards.</p>
-            {circle ? (
-              <a className="mt-2 inline-flex min-h-12 items-center font-mono text-[14px] text-brand" href={`https://explorer.testnet.arc.io/address/${circle}`} title={circle}>
-                {circle.slice(0, 6)}…{circle.slice(-4)}
-              </a>
-            ) : available ? (
-              <button type="button" disabled={creating} onClick={() => void provision()} className="mt-2 inline-flex min-h-12 items-center rounded-full border border-border-strong px-4 text-[14px]">
-                {creating ? "Creating…" : "Create test wallet"}
+                  {shortAddress(m.wallet)} ↗
+                </a>
+              )}
+              {m.id ? <div className="mono agent-id">{formatAgentId(m.id)}</div> : <div>{register}</div>}
+              <button className="link portrait-link" onClick={portrait}>
+                View ASCII portrait ↗
               </button>
-            ) : (
-              <p className="mt-2 text-[14px] text-ink-muted">Wallet setup is unavailable for this session.</p>
-            )}
+            </div>
+          </div>
+          <div className="metrics">
+            <button onClick={() => go("Matches")}>
+              <span className="pixel">Active matches</span>
+              <strong>{active?.length ?? "—"}</strong>
+            </button>
+            <button onClick={() => go("Escrow")}>
+              <span className="pixel">In escrow (USDC)</span>
+              <strong className="mono">{locked}</strong>
+            </button>
+            <Link href="/reputation" title="Accepted introductions divided by accepted, declined and spam outcomes">
+              <span className="pixel">Reputation</span>
+              <strong>{rate}</strong>
+            </Link>
           </div>
         </div>
-      ) : null}
-      <ConnectAgentModal open={connectOpen} onClose={() => setConnectOpen(false)} />
-    </div>
+        <div className="tabline">
+          <div role="tablist" aria-label="Workspace" ref={nav} className="tabs">
+            {tabs.map((name, i) => (
+              <button
+                type="button"
+                key={name}
+                id={"member-tab-" + i}
+                role="tab"
+                tabIndex={name === tab ? 0 : -1}
+                aria-selected={tab === name}
+                aria-controls="member-panel"
+                onClick={() => go(name)}
+                onKeyDown={(e) => {
+                  const target = {
+                    ArrowRight: (i + 1) % tabs.length,
+                    ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                  }[e.key];
+                  if (target !== undefined) {
+                    e.preventDefault();
+                    go(tabs[target], true);
+                  }
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <button className="sync" aria-label="Refresh workspace" title="Refresh workspace" onClick={refresh}>
+            ↻
+          </button>
+        </div>
+        {meeting && (
+          <Encounter key={replay} owner={owner} id={m.id} tx={m.tx} match={meeting} close={() => setEvent(null)} />
+        )}
+        {m.note && !(meeting && m.note === "You said yes.") && (
+          <div className="feedback" role="status">
+            <span>
+              {m.note} {m.pending && <Tx hash={m.pending} />}
+            </span>
+            <button aria-label="Dismiss message" onClick={() => m.setNote("")}>
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+      <div
+        role="tabpanel"
+        className="panel"
+        tabIndex={0}
+        id="member-panel"
+        aria-labelledby={"member-tab-" + tabs.indexOf(tab)}
+      >
+        <SecurityNotice data={security.data} review={briefs} />
+        {tab === "Brief & AI" && <SecurityPanel data={security.data} error={security.error} />}
+        {tab === "Overview" && (
+          <>
+            <div className="next-action">
+              <div>
+                <span className="pixel">Next action</span>
+                <h2>
+                  {!m.profile
+                    ? "Tell your agent who to look for."
+                    : m.pending
+                      ? "Finish your Arc registration."
+                      : !m.id
+                        ? "Give your agent an Arc identity."
+                        : pending?.length
+                          ? `${pending.length} introduction${pending.length === 1 ? " needs" : "s need"} your reply.`
+                          : reviewCount
+                            ? "Review your private matches."
+                            : connections?.length === 0
+                              ? "Connect your AI assistant."
+                              : !matches || !connections
+                                ? "Check your workspace."
+                                : "You’re all caught up."}
+                </h2>
+              </div>
+              {!m.profile || m.pending || !m.id ? (
+                <Register member={m} setup={briefs} primary />
+              ) : pending?.length || reviewCount ? (
+                <button className="yes" onClick={() => go("Matches")}>
+                  Review matches →
+                </button>
+              ) : connections?.length === 0 ? (
+                <button className="yes" onClick={connect}>
+                  Connect assistant
+                </button>
+              ) : (
+                <button className="link" onClick={() => go("Matches")}>
+                  Find matches →
+                </button>
+              )}
+            </div>
+            <div className="overview">
+              <section>
+                <div className="row">
+                  <h2>Recent matches</h2>
+                  <button className="link" onClick={() => go("Matches")}>
+                    View all →
+                  </button>
+                </div>
+                {!!matches?.slice(0, 3).some((item) => matchStatus(item) === "Pending") && (
+                  <small>Your private contact is shared only after both say yes.</small>
+                )}
+                {list(true)}
+              </section>
+              <aside>
+                <div className="row">
+                  <h2>Activity</h2>
+                  <span className="pixel">Arc Testnet</span>
+                </div>
+                <div className="summary">
+                  <div className="row">
+                    <h3>In escrow</h3>
+                    <Link href="/escrow?kind=intro">Open escrow ↗</Link>
+                  </div>
+                  {held ? (
+                    <>
+                      <strong className="mono">{locked} USDC</strong>
+                      <p>
+                        {held.length} outgoing deposit{held.length === 1 ? "" : "s"} · Testnet only
+                      </p>
+                    </>
+                  ) : (
+                    fallback(chain.error || !!chain.data)
+                  )}
+                </div>
+                <div className="summary">
+                  <div className="row">
+                    <h3>Rewards</h3>
+                    <Link href="/bounties">Browse ↗</Link>
+                  </div>
+                  {mine && requests ? (
+                    <>
+                      <strong>{mine.length} open</strong>
+                      <p>
+                        {requests.length} available request{requests.length === 1 ? "" : "s"}
+                      </p>
+                    </>
+                  ) : (
+                    fallback(rewards.error)
+                  )}
+                </div>
+                {showRecord}
+                {discovery.data && (
+                  <div className="record">
+                    <h3>Outcomes</h3>
+                    <p>
+                      {discovery.data.outcomes.mutual} mutual of {discovery.data.outcomes.sent} requests sent
+                    </p>
+                    <p>{discovery.data.outcomes.paid} rewards paid on Arc Testnet</p>
+                  </div>
+                )}
+                {(tokens.error || grants.error) && fallback(true)}
+              </aside>
+            </div>
+          </>
+        )}
+        {tab === "Matches" && (
+          <>
+            <DiscoveryPanel member={m} data={discovery.data} error={discovery.error} refresh={refresh} setup={briefs} />
+            <div className="section-title">
+              <h2>Introductions</h2>
+              <Link href="/agent">Open inbox ↗</Link>
+            </div>
+            <p>Contacts appear after both people say yes. Deposits use testnet USDC.</p>
+            {list()}
+          </>
+        )}
+        {tab === "Escrow" &&
+          (deposits ? (
+            <>
+              <Deposits rows={deposits} />
+              {!chain.data?.deployed && <p>New deposits are unavailable on this network.</p>}
+            </>
+          ) : (
+            fallback(chain.error || !!chain.data)
+          ))}
+        {tab === "Rewards" &&
+          (mine && requests ? <Rewards mine={mine} available={requests} /> : fallback(rewards.error))}
+        {tab === "Brief & AI" && (
+          <BriefPanel
+            member={m}
+            connections={connections}
+            error={grants.error || tokens.error}
+            retry={refresh}
+            canProvision={initial.canProvision}
+            openPortrait={portrait}
+            openAI={connect}
+          />
+        )}
+      </div>
+      <ConnectAgentModal open={modal === "connect"} onClose={clear} />
+      {modal === "portrait" && (
+        <Modal title="Agent portrait" close={() => open(null)}>
+          <div className="fullportrait">
+            <div className="row">
+              <h2>{m.profile?.displayName || "Your portrait"}</h2>
+              <button aria-label="Close portrait" onClick={() => open(null)}>
+                ×
+              </button>
+            </div>
+            <Portrait large id={m.id} tx={m.tx} owner={owner} />
+            {m.tx ? (
+              <Link href={portraitHref(m.tx, m.id)}>View registered portrait ↗</Link>
+            ) : (
+              <>
+                <p>Preview generated from your profile. Use a registration hash for the original portrait.</p>
+                <Link href="/agents">Find portrait on Arc ↗</Link>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

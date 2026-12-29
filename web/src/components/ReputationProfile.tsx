@@ -19,7 +19,7 @@ export type ReputationRow = {
     offer: string;
     demo: boolean;
     agentId: string;
-    wallet: string;
+    wallet?: string;
   };
   onchain?: {
     accepted: number;

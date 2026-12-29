@@ -14,6 +14,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
         working-directory: web
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: web
+      - run: node --import tsx --test src/lib/privacy.test.ts src/lib/siwe.test.ts src/lib/hostedMcp.test.ts
+        working-directory: web
+        env:
+          NODE_ENV: test
       - run: node --test service/mcp.test.mjs
         working-directory: .
       - run: npm test && npx tsc --noEmit && npm run lint && npm run build

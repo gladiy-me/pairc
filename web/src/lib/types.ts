@@ -1,6 +1,11 @@
 export type Locale = "en";
 
 export type Profile = {
+  publicId?:string;
+  contactRev?:number;
+  externalAI?:boolean;
+  conditions?: import("./fit").Conditions;
+  matchRev?: number;
   id: string;
   ownerKey: string;
   displayName: string;

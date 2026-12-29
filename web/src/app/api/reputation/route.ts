@@ -8,9 +8,22 @@ export async function GET(request: Request) {
   if (viewer instanceof Response) return viewer;
   const rows = await listReputation();
   return json({
-    items: rows.map((row) => ({
-      ...row,
-      profile: { ...row.profile, contact: "", seek: row.profile.demo ? row.profile.seek : "" },
+    items: rows.map(({ profile, accepted, declined, spam, expired, uniqueCounterparties, onchain }) => ({
+      profileId: profile.publicId,
+      accepted,
+      declined,
+      spam,
+      expired,
+      uniqueCounterparties,
+      profile: {
+        id: profile.publicId,
+        demo: profile.demo,
+        displayName: profile.demo ? profile.displayName : "Member " + profile.publicId?.slice(0, 8),
+        role: profile.demo ? profile.role : "PAIRC member",
+        offer: profile.demo ? profile.offer : "",
+        agentId: profile.demo ? profile.agentId : "",
+      },
+      onchain: profile.demo || profile.ownerKey === viewer.key ? onchain : null,
     })),
   });
 }

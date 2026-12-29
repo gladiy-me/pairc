@@ -44,7 +44,7 @@ test("hosted MCP tools return matches, intros, bounties, reputation, and pairc.x
   assert.equal(escrow.next, "https://pairc.xyz/escrow");
 
   const inbox = JSON.parse((await callMcpTool(alice, "pairc_list_inbox", {})).content[0].text);
-  assert.equal(inbox.items.find((item: { introId: string }) => item.introId === "tool-p")?.name, "Leo");
+  assert.equal(inbox.items.find((item: { introId: string }) => item.introId === "tool-p")?.name, "Private member");
   assert.equal(inbox.next, "https://pairc.xyz/agent");
 
   const bounties = JSON.parse((await callMcpTool(alice, "pairc_list_bounties", {})).content[0].text);

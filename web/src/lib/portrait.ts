@@ -1,5 +1,6 @@
 import { keccak256, toHex, parseAbiItem, parseEventLogs, type TransactionReceipt, type Hash } from "viem";
 import { ARC_IDENTITY, arcTestnet } from "./chain";
+import { isErc8004AgentId } from "./agentId";
 
 export const registration = parseAbiItem(
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
@@ -13,6 +14,13 @@ export function registeredIds(receipt: Pick<TransactionReceipt, "status" | "logs
   }).map((log) => log.args.agentId.toString());
 }
 export type Origin = { tx: Hash; id: string; demo: boolean };
+export function profilePreview(owner: string, id: string) {
+  return generate({
+    tx: keccak256(toHex("portrait-preview:" + owner + ":" + id)),
+    id: isErc8004AgentId(id) ? id : "0",
+    demo: true,
+  });
+}
 export function generate({ tx, id, demo }: Origin) {
   if (!/^0x[0-9a-f]{64}$/i.test(tx) || !/^\d{1,78}$/.test(id) || BigInt(id) >= 2n ** 256n)
     throw Error("Invalid origin");
@@ -29,6 +37,9 @@ export function generate({ tx, id, demo }: Origin) {
       ].join(":"),
     ),
   );
+  return designFromSeed(seed);
+}
+export function designFromSeed(seed: Hash) {
   const byte = (i: number) => parseInt(seed.slice(2 + 2 * i, 4 + 2 * i), 16);
   const lobes = 3 + (byte(0) % 5);
   return {
@@ -53,7 +64,10 @@ export const samples: Origin[] = [1059, 1268, 2014, 3117, 4021, 5076, 6018, 7214
 export const inks = ["#047fc7", "#e41977", "#e49a00", "#131313", "#462ccc", "#079967", "#ff5422"];
 
 export type Layer = "full" | "outline" | "type" | number;
-export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, reveal: number, layer: Layer = "full") {
+export function paint(
+  ctx: CanvasRenderingContext2D, q: Design, t: number, reveal: number,
+  layer: Layer = "full", gaze?: { x: number; y: number },
+) {
   const { sin, cos, hypot, atan2 } = Math;
   const w = ctx.canvas.width;
   ctx.setTransform(w / 224, 0, 0, w / 224, w / 2, w / 2);
@@ -66,7 +80,8 @@ export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, revea
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const mix = (x: number, y: number) => Math.abs(sin(x * 154.75 + y * 84.17 + q.pattern * 315.4) * 28714.13) % 1;
-  const look = 3 * cos(a * 0.7);
+  const look = gaze ? gaze.x * 7 : 3 * cos(a * 0.7);
+  const lift = (gaze?.y ?? 0) * 5;
   for (let row = -17; row <= 17; row++)
     for (let col = -26; col <= 26; col++) {
       const x = col * 3.7,
@@ -76,7 +91,7 @@ export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, revea
         r = hypot(u, v);
       const phi = atan2(v, u);
       const edge = 71 * (1 + q.depth * cos(q.lobes * phi + q.phase + 0.14 * sin(a)) + 0.025 * sin(3 * phi + a * 0.5));
-      if (r > edge + 1 || hypot(Math.abs(x - look) - q.eyes, y + 3) < 11) continue;
+      if (r > edge + 1 || hypot(Math.abs(x - look) - q.eyes, y + 3 - lift) < 11) continue;
       const px = Math.floor(u / 14),
         py = Math.floor(v / 14),
         b = mix(px, py);
@@ -116,6 +131,7 @@ export function paint(ctx: CanvasRenderingContext2D, q: Design, t: number, revea
   ctx.fillStyle = "#111";
   if (reveal >= 1) ctx.globalAlpha = 1;
   const blink = 1 - 0.92 * Math.exp(-((((t + q.phase) % 3.73) - 1.6) ** 2) / 0.004);
+  ctx.translate(0, lift);
   ctx.scale(1, blink);
   ctx.font = "900 40px ui-monospace, Consolas, monospace";
   for (const k of [-1, 1]) ctx.fillText(".", look + q.eyes * k, -14);

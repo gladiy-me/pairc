@@ -16,6 +16,23 @@ export type OnchainIntroView = {
   commitment: string;
 };
 
+export type MemberDeposit = OnchainIntroView & { direction: "sent" | "received" };
+
+/** Include direct transactions and repeated deposits, even without a proposal row. */
+export async function depositsForWallet(wallet?: string): Promise<MemberDeposit[]> {
+  if (!wallet || !/^0x[0-9a-f]{40}$/i.test(wallet)) return [];
+  const rows = await sql<Omit<MemberDeposit, "label">>(
+    `select intro_id as "introId", status, stake, slash_held as "slashHeld",
+            last_tx_hash as "txHash", commitment,
+            case when requester = $1 then 'sent' else 'received' end as direction
+       from onchain_intros
+      where requester = $1 or recipient = $1
+      order by last_block desc, intro_id desc`,
+    [wallet.toLowerCase()],
+  );
+  return rows.map(row => ({ ...row, label: introStatusLabel[row.status] ?? row.status }));
+}
+
 export type OnchainBountyView = {
   bountyId: string;
   status: string;

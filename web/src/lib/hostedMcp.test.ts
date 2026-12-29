@@ -75,8 +75,8 @@ test("hosted MCP tokens authenticate, scope, gate intro replies, and rate limit"
 
   const aliceInbox = JSON.parse((await callMcpTool({ ownerKey: "mcp:alice", tokenId: alice.id, allowRespond: false }, "pairc_list_inbox", {})).content[0].text);
   const bobInbox = JSON.parse((await callMcpTool({ ownerKey: "mcp:bob", tokenId: bob.id, allowRespond: false }, "pairc_list_inbox", {})).content[0].text);
-  assert.equal(aliceInbox.items.find((item: { id: string }) => item.id === "mcp-p")?.name, "Bob");
-  assert.equal(bobInbox.items.find((item: { id: string }) => item.id === "mcp-p")?.name, "Alice");
+  assert.equal(aliceInbox.items.find((item: { id: string }) => item.id === "mcp-p")?.name, "Private member");
+  assert.equal(bobInbox.items.find((item: { id: string }) => item.id === "mcp-p")?.name, "Private member");
   assert.equal(aliceInbox.items.some((item: { name: string }) => item.name === "Alice"), false);
   assert.equal(JSON.stringify(aliceInbox).includes("bob-secret"), false);
 

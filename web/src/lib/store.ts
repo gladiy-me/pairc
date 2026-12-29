@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
-import { negotiate } from "./match";
+import { openContact, sealContact } from "./contact";
+import { privateText } from "./privateText";
+import { profilePreview } from "./portrait";
+import { securityEvent } from "./security";
+import { negotiate, MockMatchProvider } from "./match";
+import { topics, type Conditions } from "./fit";
 import { isErc8004AgentId } from "./agentId";
 import { preservedAgentId } from "./agentIdPreserve";
 import { canDisputeSpam, recordedSpamStatus, type DisputeStatus } from "./grief";
@@ -10,12 +15,17 @@ import {
   onchainIntroForProposal,
   onchainReputationForAgent,
   type OnchainBountyView,
-  type OnchainIntroView,
   type OnchainReputationView,
 } from "./chainIndex";
 import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } from "./types";
 
 type ProfileRow = {
+  public_id: string;
+  sealed_contact: string;
+  external_ai: boolean;
+  contact_rev: number;
+  conditions: Conditions;
+  match_rev: number;
   id: string;
   owner_key: string;
   display_name: string;
@@ -30,6 +40,10 @@ type ProfileRow = {
 };
 
 type ProposalRow = {
+  share_a: number | null;
+  share_b: number | null;
+  interested_a: boolean;
+  interested_b: boolean;
   id: string;
   profile_a: string;
   profile_b: string;
@@ -56,7 +70,10 @@ function mapProfile(row: ProfileRow): Profile {
     role: row.role,
     offer: row.offer,
     seek: row.seek,
-    contact: row.contact,
+    contact: "",
+    publicId: row.public_id,
+    externalAI: row.external_ai,
+    contactRev: row.contact_rev,
     wallet: row.wallet,
     agentId: row.agent_id,
     locale: "en",
@@ -150,7 +167,9 @@ async function seedOnce(): Promise<void> {
 
 /** Score only proposals that do not already have both rationales. */
 export async function refreshMissingProposalScores(): Promise<number> {
-  const proposals = await sql<ProposalRow>("select * from proposals");
+  const proposals = await sql<ProposalRow>(
+    "select * from proposals where retired_at is null and (btrim(rationale_a)='' or btrim(rationale_b)='')",
+  );
   let scored = 0;
   for (const row of proposals) {
     if (row.id.startsWith("sample-spam-dispute:")) continue;
@@ -162,7 +181,12 @@ export async function refreshMissingProposalScores(): Promise<number> {
     const a = profiles.find((profile) => profile.id === row.profile_a);
     const b = profiles.find((profile) => profile.id === row.profile_b);
     if (!a || !b) continue;
-    const result = await negotiate(mapProfile(a), mapProfile(b), undefined, await reputationPair(mapProfile(a), mapProfile(b)));
+    const result = await negotiate(
+      mapProfile(a),
+      mapProfile(b),
+      new MockMatchProvider(),
+      await reputationPair(mapProfile(a), mapProfile(b)),
+    );
     if (!result.propose) continue;
     await sql(
       `update proposals
@@ -183,10 +207,39 @@ export async function refreshMissingProposalScores(): Promise<number> {
   return scored;
 }
 
-export async function getProfileByOwner(ownerKey: string): Promise<Profile | null> {
+export function ownerView(p: Profile) {
+  const { displayName, role, offer, seek, contact, wallet, agentId, locale, demo, conditions, externalAI } = p;
+  return {
+    id: p.publicId,
+    displayName,
+    role,
+    offer,
+    seek,
+    contact,
+    wallet,
+    agentId,
+    locale,
+    demo,
+    conditions,
+    externalAI,
+  };
+}
+
+export async function getProfileByOwner(ownerKey: string, includeContact = false): Promise<Profile | null> {
   await ensureSeed();
   const rows = await sql<ProfileRow>("select * from profiles where owner_key = $1", [ownerKey]);
-  return rows[0] ? mapProfile(rows[0]) : null;
+  return rows[0]
+    ? {
+        ...mapProfile(rows[0]),
+        contact: !includeContact
+          ? ""
+          : rows[0].sealed_contact
+            ? openContact(ownerKey, rows[0].sealed_contact)
+            : rows[0].contact,
+        conditions: rows[0].conditions,
+        matchRev: rows[0].match_rev,
+      }
+    : null;
 }
 
 export async function getProfile(id: string): Promise<Profile | null> {
@@ -211,30 +264,40 @@ export async function upsertProfile(
     contact: string;
     wallet: string;
     agentId?: string;
+    conditions?: Conditions;
+    externalAI?: boolean;
     locale: Locale;
   },
 ): Promise<Profile> {
   await ensureSeed();
-  const id = `user:${ownerKey}`;
-  const existing = await getProfileByOwner(ownerKey);
+  const id = randomUUID();
+  const existing = await getProfileByOwner(ownerKey, true);
   const agentId = preservedAgentId(input.agentId, existing?.agentId);
   if (agentId && !isErc8004AgentId(agentId)) {
     throw new Error("Agent id must be an ERC-8004 decimal token id.");
   }
+  const contact = input.contact.slice(0, 120);
+  const sealed = sealContact(ownerKey, contact);
   const wallet = input.wallet || existing?.wallet || "";
-  await sql(
-    `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo, updated_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now())
+  const changed = await sql(
+    `insert into profiles (id, owner_key, display_name, role, offer, seek, contact, wallet, agent_id, locale, demo, updated_at, conditions, offer_topics, seek_topics, sealed_contact,external_ai)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now(),coalesce($11::jsonb,'{}'::jsonb),$12,$13,$14,coalesce($15::boolean,false))
      on conflict (owner_key) do update set
        display_name = excluded.display_name,
        role = excluded.role,
        offer = excluded.offer,
        seek = excluded.seek,
-       contact = excluded.contact,
+       contact = '',
+       sealed_contact=excluded.sealed_contact,
+       contact_rev=profiles.contact_rev+case when $16::boolean then 1 else 0 end,
+       external_ai=coalesce($15::boolean,profiles.external_ai),
        wallet = excluded.wallet,
        agent_id = excluded.agent_id,
+       conditions = coalesce($11::jsonb, profiles.conditions),
+       offer_topics = excluded.offer_topics,
+       seek_topics = excluded.seek_topics,
        locale = excluded.locale,
-       updated_at = now()`,
+       updated_at = now() where profiles.contact_rev=$17 returning id`,
     [
       id,
       ownerKey,
@@ -242,94 +305,35 @@ export async function upsertProfile(
       input.role.slice(0, 40),
       input.offer.slice(0, 800),
       input.seek.slice(0, 800),
-      input.contact.slice(0, 120),
+      "",
       wallet.slice(0, 80),
       agentId.slice(0, 78),
       input.locale,
+      input.conditions ? JSON.stringify(input.conditions) : null,
+      topics(input.offer.slice(0, 800)),
+      topics(input.seek.slice(0, 800)),
+      sealed,
+      input.externalAI ?? null,
+      existing?.contact !== contact ||
+        existing?.wallet !== wallet ||
+        existing?.agentId !== agentId ||
+        existing?.displayName !== input.displayName,
+      existing?.contactRev ?? 0,
     ],
   );
-  await sql(
-    `insert into reputation (profile_id) values ($1) on conflict (profile_id) do nothing`,
-    [id],
-  );
-  const saved = await getProfileByOwner(ownerKey);
+  if (!changed.length) throw Error("Refresh your profile before saving.");
+  if (existing && existing.contact !== contact) await securityEvent(ownerKey, "contact_changed");
+  if (existing && input.externalAI !== undefined && existing.externalAI !== input.externalAI)
+    await securityEvent(ownerKey, "permissions_changed");
+  await sql(`insert into reputation (profile_id) values ($1) on conflict (profile_id) do nothing`, [
+    existing?.id ?? id,
+  ]);
+  const saved = await getProfileByOwner(ownerKey, true);
   if (!saved) throw new Error("profile save failed");
   return saved;
 }
 
-export async function runMatching(ownerKey: string): Promise<Proposal[]> {
-  const me = await getProfileByOwner(ownerKey);
-  if (!me) return [];
-  const others = (await listProfiles()).filter((p) => p.id !== me.id);
-  const created: Proposal[] = [];
-  const pending: Profile[] = [];
-
-  for (const other of others) {
-    const existing = await sql<ProposalRow>(
-      `select * from proposals
-       where (profile_a = $1 and profile_b = $2) or (profile_a = $2 and profile_b = $1)`,
-      [me.id, other.id],
-    );
-    if (!existing[0]) pending.push(other);
-  }
-
-  const { llmConcurrency } = await import("./match");
-  const width = llmConcurrency();
-  for (let index = 0; index < pending.length; index += width) {
-    const batch = pending.slice(index, index + width);
-    const results = await Promise.all(
-      batch.map(async (other) => ({ other, result: await negotiate(me, other, undefined, await reputationPair(me, other)) })),
-    );
-    for (const { other, result } of results) {
-      if (!result.propose) continue;
-      const id = randomUUID();
-      const commitment = commitmentFor([me.id, other.id, result.scoreA.rationale, result.scoreB.rationale]);
-      await sql(
-        `insert into proposals
-          (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, provider_a, provider_b, commitment, demo)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-        [
-          id,
-          me.id,
-          other.id,
-          result.scoreA.score,
-          result.scoreB.score,
-          result.scoreA.rationale,
-          result.scoreB.rationale,
-          result.scoreA.provider || "",
-          result.scoreB.provider || "",
-          commitment,
-          me.demo || other.demo,
-        ],
-      );
-      const row = await sql<ProposalRow>("select * from proposals where id = $1", [id]);
-      if (row[0]) created.push(mapProposal(row[0]));
-    }
-  }
-  return created;
-}
-
-async function ensureDisputeSample(me: Profile): Promise<void> {
-  if (me.demo) return;
-  const otherId = me.id === "demo:sam" ? "demo:diego" : "demo:sam";
-  const other = await getProfile(otherId);
-  if (!other) return;
-  const id = `sample-spam-dispute:${me.id}`;
-  const rationale =
-    "Demo example, not a real dispute. This sample intro was marked spam before the recipient agent accepted the fit, so a slash is held and you can try the dispute flow.";
-  await sql(
-    `insert into proposals
-      (id, profile_a, profile_b, score_a, score_b, rationale_a, rationale_b, commitment, status_a, status_b, demo, agent_accepted, dispute_status)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,'accepted','spam',true,false,'')
-     on conflict (id) do update set
-       rationale_a = excluded.rationale_a,
-       rationale_b = excluded.rationale_b,
-       demo = true`,
-    [id, me.id, other.id, 84, 81, rationale, rationale, commitmentFor(["sample-spam-dispute", me.id, other.id])],
-  );
-}
-
-async function reputationPair(a: Profile, b: Profile) {
+export async function reputationPair(a: Profile, b: Profile) {
   const [left, right] = await Promise.all([
     a.agentId ? onchainReputationForAgent(a.agentId) : Promise.resolve(null),
     b.agentId ? onchainReputationForAgent(b.agentId) : Promise.resolve(null),
@@ -356,25 +360,11 @@ async function reputationPair(a: Profile, b: Profile) {
   };
 }
 
-export async function inboxFor(ownerKey: string): Promise<
-  Array<
-    Proposal & {
-      other: Profile;
-      myStatus: ProposalStatus;
-      theirStatus: ProposalStatus;
-      myRationale: string;
-      myProvider: string;
-      revealedContact: string | null;
-      canDispute: boolean;
-      onchain: OnchainIntroView | null;
-    }
-  >
-> {
+export async function inboxFor(ownerKey: string, includeContact = true) {
   const me = await getProfileByOwner(ownerKey);
   if (!me) return [];
-  await ensureDisputeSample(me);
   const rows = await sql<ProposalRow>(
-    "select * from proposals where profile_a = $1 or profile_b = $1 order by created_at desc",
+    "select * from proposals where (profile_a = $1 or profile_b = $1) and not demo and retired_at is null order by created_at desc",
     [me.id],
   );
   const out = [];
@@ -382,30 +372,77 @@ export async function inboxFor(ownerKey: string): Promise<
     const proposal = mapProposal(row);
     const iAmA = proposal.profileA === me.id;
     const otherId = iAmA ? proposal.profileB : proposal.profileA;
-    const other = await getProfile(otherId);
-    if (!other) continue;
+    const [peer] = await sql<ProfileRow>("select * from profiles where id=$1", [otherId]);
+    if (!peer) continue;
+    const other = mapProfile(peer);
     const myStatus = iAmA ? proposal.statusA : proposal.statusB;
     const theirStatus = iAmA ? proposal.statusB : proposal.statusA;
     const bothYes = myStatus === "accepted" && theirStatus === "accepted";
+    const shared =
+      bothYes &&
+      (iAmA ? row.share_a : row.share_b) === me.contactRev &&
+      (iAmA ? row.share_b : row.share_a) === other.contactRev;
+    const alias = "intro-" + proposal.id;
+    const peerId = shared ? peer.public_id : alias;
+    const clean = (s: string) => privateText(s, peer.display_name);
     out.push({
-      ...proposal,
-      other: { ...other, contact: bothYes ? other.contact : "", offer: other.offer, seek: "" },
+      id: proposal.id,
+      demo: false,
+      disputeStatus: proposal.disputeStatus,
+      profileA: iAmA ? me.publicId : peerId,
+      profileB: iAmA ? peerId : me.publicId,
+      commitment: shared ? proposal.commitment : "",
+      myScore: iAmA ? proposal.scoreA : proposal.scoreB,
+      agentInterested: iAmA ? row.interested_a : row.interested_b,
+      needsConsent: myStatus === "accepted" && (iAmA ? row.share_a : row.share_b) !== me.contactRev,
+      shared,
+      other: {
+        id: peerId,
+        displayName: shared ? peer.display_name : "Private member",
+        role: clean(peer.role),
+        offer: clean(peer.offer),
+        wallet: shared ? peer.wallet : "",
+        agentId: shared ? peer.agent_id : "",
+        demo: false,
+        portrait: profilePreview(peer.public_id, peer.agent_id).seed,
+      },
       myStatus,
       theirStatus,
-      myRationale: iAmA ? proposal.rationaleA : proposal.rationaleB,
+      myRationale: clean(iAmA ? proposal.rationaleA : proposal.rationaleB),
       myProvider: iAmA ? proposal.providerA : proposal.providerB,
-      revealedContact: bothYes ? other.contact : null,
+      revealedContact:
+        includeContact && shared && peer.sealed_contact ? openContact(peer.owner_key, peer.sealed_contact) : null,
       canDispute: canDisputeSpam({
         myStatus,
         theirStatus,
         disputeStatus: proposal.disputeStatus,
       }),
-      onchain: await onchainIntroForProposal(proposal.id, proposal.commitment),
+      onchain: shared ? await onchainIntroForProposal(proposal.id, proposal.commitment) : null,
     });
   }
   return out;
 }
 
+export async function approveContact(ownerKey: string, id: string) {
+  const rows = await sql(
+    `update proposals q set share_a=case when q.profile_a=p.id then p.contact_rev else q.share_a end,
+ share_b=case when q.profile_b=p.id then p.contact_rev else q.share_b end
+ from profiles p where p.owner_key=$1 and q.id=$2 and q.retired_at is null and not q.demo
+ and ((p.id=q.profile_a and q.status_a='accepted') or (p.id=q.profile_b and q.status_b='accepted')) returning q.id`,
+    [ownerKey, id],
+  );
+  if (!rows.length) throw Error("No matching consent.");
+  await securityEvent(ownerKey, "contact_shared");
+}
+export async function recordInterest(ownerKey: string, id: string) {
+  const rows = await sql(
+    `update proposals q set interested_a=q.interested_a or p.id=q.profile_a,
+ interested_b=q.interested_b or p.id=q.profile_b from profiles p where p.owner_key=$1 and q.id=$2
+ and not q.demo and q.retired_at is null and ((p.id=q.profile_a and q.status_a='pending') or (p.id=q.profile_b and q.status_b='pending')) returning q.id`,
+    [ownerKey, id],
+  );
+  if (!rows.length) throw Error("No pending introduction.");
+}
 export async function respond(
   ownerKey: string,
   proposalId: string,
@@ -413,7 +450,9 @@ export async function respond(
 ): Promise<void> {
   const me = await getProfileByOwner(ownerKey);
   if (!me) throw new Error("no profile");
-  const rows = await sql<ProposalRow>("select * from proposals where id = $1", [proposalId]);
+  const rows = await sql<ProposalRow>("select * from proposals where id = $1 and retired_at is null and not demo", [
+    proposalId,
+  ]);
   const row = rows[0];
   if (!row) throw new Error("missing proposal");
   const proposal = mapProposal(row);
@@ -437,9 +476,10 @@ export async function respond(
   const changed = await sql(
     `with decision as (
        update proposals set ${side} = $2, overrode_agent = $3,
+         ${iAmA ? "share_a" : "share_b"}=case when $2='accepted' then $6::integer else null end,
          ${opposite} = case when $2 = 'accepted' and exists
           (select 1 from profiles where id=$4 and demo) then 'accepted' else ${opposite} end
-       where id=$1 and ${side}='pending' returning id, demo
+       where id=$1 and ${side}='pending' and retired_at is null returning id, demo
      ), pair as (
        insert into reputation_pairs (profile_id, other_id)
        select $4, $5 from decision where not demo
@@ -451,9 +491,10 @@ export async function respond(
          ${column} = reputation.${column} + 1,
          unique_counterparties = reputation.unique_counterparties + excluded.unique_counterparties
      ) select id from decision`,
-    [proposalId, recorded, overrode, otherId, me.id],
+    [proposalId, recorded, overrode, otherId, me.id, me.contactRev],
   );
   if (!changed.length) throw new Error("already decided");
+  if (recorded === "accepted") await securityEvent(ownerKey, "contact_shared");
 }
 
 export async function disputeSpam(ownerKey: string, proposalId: string): Promise<void> {
@@ -480,6 +521,7 @@ export async function listBounties(): Promise<Array<Bounty & { onchain: OnchainB
     id: string;
     owner_key: string;
     poster_profile: string;
+    poster_profile_public: string;
     brief: string;
     need_commitment: string;
     amount_usdc: string;
@@ -487,14 +529,16 @@ export async function listBounties(): Promise<Array<Bounty & { onchain: OnchainB
     connector_name: string;
     match_summary: string;
     demo: boolean;
-  }>("select * from bounties order by created_at desc");
+  }>(
+    "select b.*,p.public_id as poster_profile_public from bounties b left join profiles p on p.id=b.poster_profile order by b.created_at desc",
+  );
   const out = [];
   for (const r of rows) {
     out.push({
       id: r.id,
       ownerKey: r.owner_key,
-      posterProfile: r.poster_profile,
-      brief: r.brief,
+      posterProfile: r.poster_profile_public,
+      brief: privateText(r.brief),
       needCommitment: r.need_commitment,
       amountUsdc: r.amount_usdc,
       status: r.status,
@@ -507,7 +551,7 @@ export async function listBounties(): Promise<Array<Bounty & { onchain: OnchainB
   return out;
 }
 
-export async function postBounty(ownerKey: string, brief: string, amountUsdc: string): Promise<Bounty> {
+export async function postBounty(ownerKey: string, brief: string, amountUsdc: string) {
   const me = await getProfileByOwner(ownerKey);
   if (!me) throw new Error("no profile");
   const id = randomUUID();
@@ -529,10 +573,12 @@ export async function referBounty(ownerKey: string, bountyId: string, note: stri
   if (!bounty) throw new Error("missing bounty");
   const clean = note.trim().slice(0, 400);
   if (clean.length < 8) throw new Error("Describe the match in a sentence.");
-  await sql(
-    `insert into bounty_referrals (id, bounty_id, owner_key, note) values ($1,$2,$3,$4)`,
-    [randomUUID(), bountyId, ownerKey, clean],
-  );
+  await sql(`insert into bounty_referrals (id, bounty_id, owner_key, note) values ($1,$2,$3,$4)`, [
+    randomUUID(),
+    bountyId,
+    ownerKey,
+    clean,
+  ]);
 }
 
 export async function listReputation(): Promise<

@@ -55,7 +55,6 @@ export function AgentFeed() {
   const [narrow, setNarrow] = useState(false);
   const [escrow, setEscrow] = useState("");
   const [rewards, setRewards] = useState<RewardItem[]>([]);
-  const [finding, setFinding] = useState(false);
   const [meAgentId, setMeAgentId] = useState("");
 
   async function load() {
@@ -128,7 +127,7 @@ export function AgentFeed() {
       const result = await fetch("/api/inbox/respond", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ proposalId: item.id, decision }),
+        body: JSON.stringify({ proposalId: item.id, decision,confirmShare:decision==="accepted" }),
       });
       const data = await result.json();
       if (!result.ok) {
@@ -141,25 +140,6 @@ export function AgentFeed() {
       setError("Connection interrupted. Refresh to check your decision.");
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function findIntros() {
-    if (finding) return;
-    setFinding(true);
-    setError("");
-    try {
-      const result = await fetch("/api/match", { method: "POST" });
-      const data = await result.json();
-      if (!result.ok) {
-        setError(data.error || "Could not look for intros.");
-        return;
-      }
-      await load();
-    } catch {
-      setError("Connection interrupted. Refresh to check for intros.");
-    } finally {
-      setFinding(false);
     }
   }
 
@@ -187,7 +167,7 @@ export function AgentFeed() {
   }
 
   function canLockDeposit(item: InboxItem): boolean {
-    return !sampleDispute(item) && item.myStatus === "accepted" && !item.onchain;
+    return !sampleDispute(item) && item.myStatus === "accepted" && item.theirStatus==="accepted" && !!item.commitment && !item.onchain;
   }
 
   async function dispute(item: InboxItem) {
@@ -242,7 +222,7 @@ export function AgentFeed() {
             : open.length > 0
               ? `Your agent found ${open.length} ${open.length === 1 ? "person" : "people"} worth a look.`
               : signedIn
-                ? "Your agent is looking. New intros show up here."
+                ? "Find people in Matches. New introductions appear here."
                 : "Loading your agent."}
       </p>
 
@@ -252,6 +232,7 @@ export function AgentFeed() {
         </p>
       ) : null}
 
+      {signedIn && tab==="intros" && open.length>0 && <Link className="mt-3 inline-flex min-h-12 items-center text-[14px] text-brand" href="/me?tab=matches">Review private suggestions →</Link>}
       <div className="mt-6 space-y-4">
         {tab === "rewards" ? (
           <RewardsPanel items={rewards} signedIn={signedIn} />
@@ -296,14 +277,9 @@ export function AgentFeed() {
         {tab === "intros" && signedIn && open.length === 0 ? (
           <div className="rounded-[28px] bg-surface p-5 shadow-card">
             <p className="text-[16px] text-ink-secondary">No intro is waiting on you right now.</p>
-            <button
-              type="button"
-              disabled={finding}
-              onClick={() => void findIntros()}
-              className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[16px] font-medium text-white disabled:opacity-60"
-            >
-              {finding ? "Looking…" : "Find intros now"}
-            </button>
+            <Link href="/me?tab=matches" className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[16px] font-medium text-white">
+              Find matches
+            </Link>
             <Link href="/me" className="mt-3 inline-flex min-h-12 items-center font-medium text-brand">
               Update what you are looking for
             </Link>
@@ -370,7 +346,7 @@ export function AgentFeed() {
         <BottomSheet title="Confirm this intro" close={() => setConfirm(null)}>
           <h2 className="text-[22px] font-medium tracking-[-0.03em]">Yes, introduce us</h2>
           <p className="mt-3 text-[15px] leading-[1.5] text-ink-secondary">
-            A small refundable deposit keeps intros serious. You get it back.
+            Once both owners agree, PAIRC shares names, wallets, agent IDs and private contacts. A testnet deposit is separate.
           </p>
           <p className="mt-3 font-mono text-[16px] tabular text-ink-primary">{stake} USDC</p>
           {sampleDispute(confirm) ? (
@@ -401,7 +377,7 @@ export function AgentFeed() {
             >
               View on Arc explorer
             </a>
-          ) : sampleDispute(confirm) ? null : (
+          ) : !canLockDeposit(confirm) ? null : (
             <Link
               href={lockHref(confirm)}
               className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-brand px-5 text-[16px] font-medium text-brand"

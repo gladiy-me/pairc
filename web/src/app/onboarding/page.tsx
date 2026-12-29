@@ -49,7 +49,7 @@ export default function OnboardingPage() {
             }
           }
           if (data.profile?.offer && data.profile.seek && !saved) {
-            router.replace("/agent");
+            router.replace("/me");
           }
         })
         .catch(() => setSignedIn(false));
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
       return;
     }
     window.sessionStorage.removeItem("pairc-onboarding-draft");
-    router.push("/agent");
+    router.push("/me");
   }
 
   function advance() {

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
+import {securityEvent} from "./security";
 import { hashSecret } from "./agentTokens";
 
 const ACCESS_TTL_SEC = 60 * 60;
@@ -139,7 +140,9 @@ export async function exchangeCode(input: {
   if (row.client_id !== input.clientId || row.redirect_uri !== input.redirectUri) return null;
   if (!input.resource || input.resource !== row.resource) return null;
   if (!safeEqual(row.code_challenge, pkceChallenge(input.verifier))) return null;
-  return mintGrant(row.client_id, row.owner_key, Boolean(row.allow_respond), row.resource);
+  const grant=await mintGrant(row.client_id, row.owner_key, Boolean(row.allow_respond), row.resource);
+  await securityEvent(row.owner_key,"oauth_connected");
+  return grant;
 }
 
 export async function refreshGrant(refreshToken: string, clientId: string, resource: string) {

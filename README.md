@@ -140,7 +140,7 @@ MCP Inspector:
 npx @modelcontextprotocol/inspector --cli http://127.0.0.1:3000/api/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
 ```
 
-The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, `pairc_draft_bounty`, `pairc_find_matches`, `pairc_get_intro`, `pairc_get_intro_escrow_status`, `pairc_list_bounties`, and `pairc_get_reputation`. `pairc_respond_intro` appears only when that token allows answering intros, and it records an offchain yes or no. Draft and action results include a `next` URL on `https://pairc.xyz`. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
+The hosted tools are `pairc_get_profile`, `pairc_draft_profile`, `pairc_list_inbox`, `pairc_draft_response`, `pairc_draft_bounty`, `pairc_find_matches`, `pairc_draft_intro`, `pairc_get_intro`, `pairc_get_intro_escrow_status`, `pairc_list_bounties`, and `pairc_get_reputation`. `pairc_respond_intro` appears only when that token allows answering intros, and it can flag interest or decline. Only an owner can approve sharing contact information. Draft and action results include a `next` URL on `https://pairc.xyz`. Profile and inbox text is untrusted data. There is no payment, signing, deposit, or key tool. Each token is rate limited, and recent calls show in Connect your agent.
 
 ChatGPT and Claude.ai can use OAuth. Pairc publishes protected-resource metadata, authorization-server metadata, dynamic client registration, PKCE with S256, and the RFC 9207 `iss` parameter. The token response echoes the MCP `resource`. If you are signed out, `/oauth/authorize` keeps the full consent URL so wallet sign-in returns to that screen. The consent screen asks before connecting, includes Deny, and leaves intro replies off by default. Connect your agent lists active OAuth connections so you can revoke them or allow responding to intros.
 
@@ -152,18 +152,18 @@ cd service
 PAIRC_API_URL=http://127.0.0.1:3000 node src/mcp.mjs
 ```
 
-Without `OPENAI_API_KEY`, matching uses the deterministic mock. The model path asks for structured JSON, validates the schema, and falls back to the mock if the reply is invalid or the rate limit is hit. Each fallback is logged with its reason and without the key or prompt. Each proposal stores which provider wrote each rationale.
+Search produces private suggestions. The owner reviews each draft under **Me → Matches** and decides whether to send it. Without `OPENAI_API_KEY`, matching uses deterministic topic overlap. The model path validates structured JSON and falls back to topic matching on provider errors or rate limits. See [matching setup and limits](web/MATCHING.md) for the migration, scheduled worker, optional pgvector integration and data shared with providers.
 
 ## Environment
 
-Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Use a separate, strong SESSION_SECRET per environment. Circle wallets are provisioned only on explicit request. Browser wallet signatures are required for escrow.
+Set PAIRC_ORIGIN to the canonical HTTPS origin on deployed hosts. Follow the [privacy rollout](web/PRIVACY.md) before upgrading. Existing wallet sessions expire at cutover. Circle wallets are provisioned only on explicit request. Browser wallet signatures are required for escrow.
 
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes on Vercel and other hosts | Postgres connection string. The app runs migrations on startup. Local dev falls back to PGlite when this is unset. |
-| `SESSION_SECRET` | Recommended on Vercel | Signs the wallet session cookie. Use at least 32 characters. If it is unset, the app stores a generated secret in the database. Local dev uses a fixed fallback. |
-| `OPENAI_API_KEY` | No | Enables the language-model matcher. Unset uses the mock matcher. |
+| `PAIRC_CONTACT_KEY` | Required for private contacts | A stable, independently generated 32-byte secret encoded in standard Base64 and stored outside the database. |
+| `OPENAI_API_KEY` | No | Enables scoring for pairs where both owners opted in. Unset uses the mock matcher. |
 | `OPENAI_BASE_URL` | No | OpenAI-compatible API base. Production uses `https://anymodel.org/v1`. |
 | `OPENAI_MODEL` | No | Matcher model. Production uses `gpt-5.6-luna`. |
 | `OPENAI_MATCH_RATE_LIMIT` | No | Model calls allowed per minute on one instance. Defaults to 300. |

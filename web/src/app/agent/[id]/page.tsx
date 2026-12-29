@@ -15,7 +15,7 @@ export default function AgentProfilePage() {
       .then((res) => res.json())
       .then((data: { items?: ReputationRow[] }) => {
         const found = (data.items ?? []).find(
-          (item) => item.profile.id === id || item.profile.wallet.toLowerCase() === id.toLowerCase() || item.profile.agentId === id,
+          (item) => item.profile.id === id || (item.profile.demo && item.profile.agentId === id),
         );
         if (found) setRow(found);
         else setMissing(true);
@@ -23,7 +23,7 @@ export default function AgentProfilePage() {
       .catch(() => setMissing(true));
   }, [params.id]);
 
-  if (missing) return <p className="text-[15px] text-ink-secondary">No agent profile matches that address.</p>;
+  if (missing) return <p className="text-[15px] text-ink-secondary">No public profile found for this ID.</p>;
   if (!row) return <p className="text-[15px] text-ink-secondary">Loading agent profile.</p>;
 
   return (

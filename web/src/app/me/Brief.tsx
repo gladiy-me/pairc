@@ -19,7 +19,7 @@ export function Register({
       type="button"
       className={primary ? "yes" : "link"}
       disabled={!!m.busy}
-      onClick={m.profile ? m.registerAgent : setup}
+      onClick={m.profile ? () => m.registerAgent() : setup}
     >
       {m.busy === "register"
         ? "Checking Arc…"

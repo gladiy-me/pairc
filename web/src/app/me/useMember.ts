@@ -176,12 +176,12 @@ export function useMember(initial: Me, refresh: () => void) {
       setNote(!ok ? "Brief saved. Device preferences could not be saved." : result.note || "Brief saved.");
     });
   }
-  async function registerAgent() {
+  async function registerAgent(confirm = false) {
     await perform("register", async () => {
       if (!profile || !initial.viewer.address) throw Error("Sign in with your registration wallet.");
       if (!registration.pending && draft.agentId.trim())
         throw Error("Verify your existing registration on the Genesis page.");
-      const proof = await registration.run();
+      const proof = await registration.run(undefined, false, confirm ? registration.review : undefined);
       if (!proof) return;
       setProfile({ ...profile, agentId: proof.id });
       setDraft((prev) => ({ ...prev, agentId: proof.id }));
@@ -205,6 +205,8 @@ export function useMember(initial: Me, refresh: () => void) {
     tx,
     busy,
     pending: registration.pending,
+    review: registration.review,
+    closeReview: registration.closeReview,
     note: note || registration.note,
     setNote,
     prefs,

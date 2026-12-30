@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useArcRegistration } from "@/components/useArcRegistration";
 import { WalletButton } from "@/components/WalletButton";
+import { RegistrationReview } from "@/components/RegistrationReview";
 import { explorerTx } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
 
@@ -22,12 +23,20 @@ export function Registration({
   const arc = useArcRegistration(profile, wallet, id, false);
   const [hash, setHash] = useState("");
   const [create, setCreate] = useState(false);
-  const check = async (existing?: string) => {
-    const proof = await arc.run(existing, true);
+  const check = async (existing?: string, confirm = false) => {
+    const proof = await arc.run(existing, true, confirm ? arc.review : undefined);
     if (proof) onVerified();
   };
   return (
     <div className="gen-register">
+      {arc.review && (
+        <RegistrationReview
+          review={arc.review}
+          busy={arc.busy}
+          onClose={arc.closeReview}
+          onContinue={() => check(undefined, true)}
+        />
+      )}
       {arc.pending ? (
         <>
           <button className="gen-action" disabled={arc.busy} onClick={() => check(arc.pending)}>

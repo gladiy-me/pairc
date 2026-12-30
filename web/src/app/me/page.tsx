@@ -1,5 +1,6 @@
 "use client";
 
+import { RegistrationReview } from "@/components/RegistrationReview";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ConnectAgentModal } from "@/components/ConnectAgentModal";
@@ -255,6 +256,14 @@ function Workspace({ initial }: { initial: Me }) {
   );
   return (
     <>
+      {m.review && (
+        <RegistrationReview
+          review={m.review}
+          busy={!!m.busy}
+          onClose={m.closeReview}
+          onContinue={() => m.registerAgent(true)}
+        />
+      )}
       <div className="member-header">
         <div className="identity">
           <div className="person">

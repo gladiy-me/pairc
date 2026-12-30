@@ -18,7 +18,7 @@ const erc20Balance = [
   },
 ] as const;
 
-export function WalletButton({ inline = false }: { inline?: boolean }) {
+export function WalletButton({ inline = false, registration = false }: { inline?: boolean; registration?: boolean }) {
   const { address, isConnected, chainId } = useAccount();
   const { connect, connectors, isPending, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
@@ -179,7 +179,7 @@ export function WalletButton({ inline = false }: { inline?: boolean }) {
         <p className="mb-4 text-sm text-ink-secondary">
           {connected
             ? "Sign a message to verify your wallet. No transaction or fee."
-            : "Connect a browser wallet to sign in on Arc Testnet. Your answers stay in this tab until you save."}
+            : registration ? "Use the same wallet you signed in with." : "Connect a browser wallet to sign in on Arc Testnet. Your answers stay in this tab until you save."}
         </p>
         <button type="button" disabled={isPending || signing}
           onClick={() => connected ? void signIn() : onConnect()}

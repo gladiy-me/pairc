@@ -16,8 +16,8 @@ function face({ owner, id, tx = "" }: Identity) {
 export function Encounter({ owner, id, tx, match, close }: Identity & { match: Match; close: () => void }) {
   const other = match.other;
   const pair = useMemo<[Design, Design]>(
-    () => [face({ owner, id, tx }), face({ owner: other.id, id: other.agentId })],
-    [owner, id, tx, other.id, other.agentId],
+    () => [face({ owner, id, tx }), other.portrait ? designFromSeed(other.portrait) : face({ owner: other.id, id: other.agentId })],
+    [owner, id, tx, other.id, other.agentId, other.portrait],
   );
   return (
     <div className="feedback encounter">

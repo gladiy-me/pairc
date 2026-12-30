@@ -51,31 +51,31 @@ export function useGenesis() {
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener("pairc:auth", reset);
     window.addEventListener("pageshow", refresh);
-    document.addEventListener("visibilitychange", reset);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(timer);
       request.current?.abort();
       request.current = null;
       window.removeEventListener("pairc:auth", reset);
       window.removeEventListener("pageshow", refresh);
-      document.removeEventListener("visibilitychange", reset);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [version]);
 
   async function join() {
-    if (!data?.profile || !data.remaining || data.number || pending.current) return;
+    if (!data?.profile || !data.registration || !data.remaining || data.number || pending.current) return;
     pending.current = true;
     setJoining(true);
     setError("");
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const res = await fetch("/api/genesis", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ join: true, profile: data.profile }),
+        body: JSON.stringify({ join: true, profile: data.profile, tx: data.registration.tx }),
         signal: controller.signal,
       });
       const result = await res.json();
@@ -84,11 +84,13 @@ export function useGenesis() {
       else {
         setData(undefined);
         setError(
-          res.status === 401 || res.status === 409
-            ? "Your session changed. Check your profile."
-            : res.status === 429
-              ? "Please try again in a minute."
-              : "Could not confirm your spot.",
+          res.status === 422
+            ? "This wallet no longer owns the registered agent."
+            : res.status === 401 || res.status === 409
+              ? "Your session changed. Check your profile."
+              : res.status === 429
+                ? "Please try again in a minute."
+                : "Could not confirm your spot.",
         );
       }
     } catch {
@@ -112,10 +114,7 @@ export function useGenesis() {
 export function GenesisLink() {
   const { data } = useGenesis();
   return (
-    <Link
-      href="/genesis"
-      className="inline-flex min-h-11 items-center gap-2 text-sm text-brand hover:underline"
-    >
+    <Link href="/genesis" className="inline-flex min-h-11 items-center gap-2 text-sm text-brand hover:underline">
       <span aria-hidden="true" className="text-xl">
         ✦
       </span>

@@ -5,6 +5,7 @@ import { USDC_DECIMALS } from "./chain";
 import { introEscrowHref } from "./escrowPrefill";
 
 export type Me = {
+  registrationTx?: string | null;
   viewer: { name: string; simulated: boolean; address?: string };
   profile: Profile | null;
   circleAddress: string | null;

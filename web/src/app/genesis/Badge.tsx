@@ -1,12 +1,25 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { paint, profilePreview, generate, samples } from "@/lib/portrait";
+import type { ArcProof } from "@/lib/arcRegistration";
 import { numberLabel } from "@/components/Genesis";
 
-export function Badge({ number, profile }: { number?: number | null; profile?: string | null }) {
+export function Badge({
+  number,
+  profile,
+  registration,
+}: {
+  number?: number | null;
+  profile?: string | null;
+  registration?: ArcProof | null;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
+  const [png, setPng] = useState("");
+  const tx = registration?.tx;
+  const id = registration?.id;
   useEffect(() => {
+    let frame = 0;
+    let url = "";
     let dead = false;
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
@@ -16,7 +29,11 @@ export function Badge({ number, profile }: { number?: number | null; profile?: s
     const pixel = fonts.getPropertyValue("--font-geist-pixel");
     const ink = "#16151a",
       violet = "#4425d4";
-    function draw() {
+    const design =
+      tx && id ? generate({ tx, id, demo: false }) : profile ? profilePreview(profile, "") : generate(samples[1]);
+    const art = document.createElement("canvas");
+    art.width = art.height = 800;
+    function draw(reveal: number) {
       if (dead) return;
       ctx.setTransform(2, 0, 0, 2, 0, 0);
       ctx.fillStyle = "#fff";
@@ -60,16 +77,13 @@ export function Badge({ number, profile }: { number?: number | null; profile?: s
         ctx.beginPath();
         for (let i = 0; i <= 600; i++) {
           const a = (i / 600) * Math.PI * 2;
-          const radius =
-            175 + j * 2.7 + Math.sin(a * (7 + (n % 5)) + j * 0.16 + n) * 9 + Math.cos(a * 4 - j * 0.1) * 5;
+          const radius = 175 + j * 2.7 + Math.sin(a * (7 + (n % 5)) + j * 0.16 + n) * 9 + Math.cos(a * 4 - j * 0.1) * 5;
           ctx.lineTo(320 + radius * Math.cos(a), center + radius * Math.sin(a));
         }
         ctx.closePath();
         ctx.stroke();
       }
-      const art = document.createElement("canvas");
-      art.width = art.height = 800;
-      paint(art.getContext("2d")!, profile ? profilePreview(profile, "") : generate(samples[1]), 0.6, 1);
+      paint(art.getContext("2d")!, design, 0.6 * reveal, reveal);
       ctx.drawImage(art, 120, center - 200, 400, 400);
       ctx.strokeStyle = "#c8c6ce";
       ctx.setLineDash([6, 7]);
@@ -92,40 +106,55 @@ export function Badge({ number, profile }: { number?: number | null; profile?: s
       ctx.fillText(number ? numberLabel(number) : "#—", 596, 675);
       ctx.font = "19px " + mono;
       ctx.fillText("PAIRC.XYZ", 596, 718);
-      setReady(true);
+      if (number && reveal === 1) {
+        canvas.toBlob((blob) => {
+          if (dead) return;
+          url = blob ? URL.createObjectURL(blob) : canvas.toDataURL("image/png");
+          setPng(url);
+        }, "image/png");
+      }
+    }
+    function start() {
+      if (dead) return;
+      if (!tx || number || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(1);
+      const startTime = performance.now();
+      let last = -100;
+      function tick(now: number) {
+        if (dead) return;
+        const progress = Math.min(1, Math.max(0, (now - startTime) / 1450));
+        if (now - last > 40 || progress === 1) {
+          draw(progress);
+          last = now;
+        }
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      }
+      frame = requestAnimationFrame(tick);
     }
     Promise.all([
       document.fonts.load("700 43px " + sans),
       document.fonts.load("600 63px " + sans),
       document.fonts.load("68px " + pixel),
       document.fonts.load("22px " + mono),
-    ]).then(draw, draw);
+    ]).then(start, start);
     return () => {
       dead = true;
+      cancelAnimationFrame(frame);
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
     };
-  }, [number, profile]);
-  function download() {
-    if (!number || !ready || !ref.current) return;
-    const link = document.createElement("a");
-    link.download = "Pairc-Genesis-" + numberLabel(number).slice(1) + ".png";
-    link.href = ref.current.toDataURL("image/png");
-    link.click();
-  }
+  }, [number, profile, id, tx]);
   return (
-    <figure className="gen-card">
+    <figure className={registration ? "gen-card gen-reveal" : "gen-card"}>
       <canvas
         ref={ref}
         width={1280}
         height={1520}
         role="img"
-        aria-label={
-          number ? "Your Genesis Badge " + numberLabel(number) : "Genesis Badge preview. No number assigned."
-        }
+        aria-label={number ? "Your Genesis Badge " + numberLabel(number) : "Genesis Badge preview. No number assigned."}
       />
-      {number ? (
-        <button className="gen-download" type="button" disabled={!ready} onClick={download}>
+      {number && png ? (
+        <a className="gen-download" href={png} download={"Pairc-Genesis-" + numberLabel(number).slice(1) + ".png"}>
           Download badge ↓
-        </button>
+        </a>
       ) : null}
     </figure>
   );

@@ -3,9 +3,13 @@ import Link from "next/link";
 import { useGenesis, numberLabel } from "@/components/Genesis";
 import { Badge } from "./Badge";
 import "./genesis.css";
+import { Registration } from "./Registration";
+import { explorerTx } from "@/lib/chain";
+import { portraitHref } from "@/lib/identity";
 
 export default function GenesisPage() {
   const { data, joining, join, retry, error } = useGenesis();
+  const proof = data?.registration;
   const number = data?.number;
   const full = data?.remaining === 0;
   const taken = data ? data.capacity - data.remaining : 0;
@@ -22,7 +26,7 @@ export default function GenesisPage() {
               ? "You’re one of the first 100. Put your agent to work and find someone to build with."
               : full
                 ? "All 100 spots are taken. You can still create an agent and meet people on Pairc."
-                : "100 spots. 100 numbered badges. Bring a project and tell your agent who you need to meet."}
+                : "100 spots. Your Arc registration shapes your ASCII agent. Claim a numbered badge and find your first collaborator."}
           </p>
           <div className="gen-state" aria-live="polite">
             {error ? (
@@ -41,7 +45,7 @@ export default function GenesisPage() {
                   Find matches ↗
                 </Link>
               </>
-            ) : full ? (
+            ) : full && (!data.profile || !!proof) ? (
               <Link className="gen-action" href="/me">
                 Go to Pairc ↗
               </Link>
@@ -49,20 +53,51 @@ export default function GenesisPage() {
               <Link className="gen-action" href="/onboarding?from=genesis">
                 {data.signedIn ? "Complete your profile" : "Get started"} ↗
               </Link>
+            ) : !data.wallet ? (
+              <p>Sign in with your Arc wallet to verify an agent.</p>
+            ) : !proof ? (
+              <Registration
+                key={data.profile}
+                profile={data.profile}
+                wallet={data.wallet}
+                full={full}
+                id={data.agentId}
+                onVerified={retry}
+              />
             ) : (
               <button type="button" className="gen-action" onClick={join} disabled={joining}>
                 {joining ? "Joining…" : "Join Genesis ↗"}
               </button>
             )}
           </div>
+          {full && !number && !proof && data?.profile && (
+            <p className="gen-note">Registration is for your Pairc profile only. No season spots remain.</p>
+          )}
+          {proof && (
+            <div className="gen-proof">
+              <span>ERC-8004 #{proof.id} · Arc Testnet</span>
+              <a className="gen-link" href={explorerTx(proof.tx)} target="_blank" rel="noreferrer">
+                View on Arc Explorer ↗
+              </a>
+              <Link className="gen-link" href={portraitHref(proof.tx, proof.id)}>
+                Replay portrait ↗
+              </Link>
+            </div>
+          )}
           {!number && !full && (
             <p className="gen-note">
-              Your spot is secured only when you choose Join Genesis and receive a number. No fee or
-              transaction.
+              {proof
+                ? "Your registration is verified. Join Genesis to secure a number. No additional transaction."
+                : "Registration does not reserve a place. Numbers are assigned when you choose Join Genesis."}
             </p>
           )}
         </div>
-        <Badge key={number || "preview"} number={number} profile={data?.profile} />
+        <Badge
+          key={[number, proof?.tx, data?.profile].join("-")}
+          number={number}
+          profile={data?.profile}
+          registration={proof}
+        />
       </section>
       <section className="gen-meter" aria-label="Genesis availability">
         <div>
@@ -88,29 +123,29 @@ export default function GenesisPage() {
       </section>
       <section className="gen-rules" aria-label="Season details">
         <div>
-          <h2>01 / Meet your agent</h2>
+          <h2>01 / Save your profile</h2>
           <p>
-            Sign in and save a profile with your name, what you offer and who you want to meet. Contact
-            details are optional.
+            Sign in and save a profile with your name, what you offer and who you want to meet. Contact details are
+            optional.
           </p>
         </div>
         <div>
-          <h2>02 / Get your number</h2>
+          <h2>02 / Register on Arc</h2>
           <p>
-            One spot per profile, assigned in order from #001 to #100. Once you join, your number stays with
-            your profile.
+            Confirm a registration in your wallet or verify an existing transaction. Its hash and your agent ID
+            determine your portrait.
           </p>
         </div>
         <div>
-          <h2>03 / Make the first intro</h2>
+          <h2>03 / Claim your number</h2>
           <p>
-            Review matches in your workspace. Contact details stay private until both people agree to meet.
+            Choose Join Genesis for the next available number, #001 to #100. One badge per profile and registered agent.
           </p>
         </div>
       </section>
       <p className="gen-note">
-        The Genesis Badge is an off-chain keepsake. It carries no financial value, token entitlement or
-        professional reputation.
+        The Genesis Badge is an off-chain keepsake. It carries no financial value, token entitlement or professional
+        reputation.
       </p>
     </div>
   );

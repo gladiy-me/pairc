@@ -27,7 +27,7 @@ export function Register({
           ? "Check registration"
           : !m.profile
             ? "Set up your brief"
-            : "Register on Arc (ERC-8004)"}
+            : "Register on Arc · test USDC gas"}
     </button>
   );
 }
@@ -185,7 +185,7 @@ export function BriefPanel({
             <p className="mono">{formatAgentId(m.id)}</p>
           ) : (
             <>
-              <p>Register on Arc Testnet with your wallet. You’ll confirm a transaction.</p>
+              <p>Register on Arc Testnet with your wallet. One public transaction permanently links your agent to this profile. Gas uses test USDC.</p>
               {m.profile ? <Register member={m} setup={() => {}} /> : <p>Save your brief first.</p>}
             </>
           )}
@@ -197,7 +197,8 @@ export function BriefPanel({
               View on Arc Explorer ↗
             </a>
           </div>
-          {m.id && !m.tx && <small>Profile ID only. This device has no verified registration receipt.</small>}
+          {!m.id && !m.tx && m.profile && <a className="link" href="/genesis">Verify an existing registration ↗</a>}
+          {m.id && !m.tx && <small>Unverified ID. <a className="link" href="/genesis">Verify your registration on Arc ↗</a></small>}
         </div>
       </section>
       <section className="setting">
@@ -238,11 +239,11 @@ export function BriefPanel({
               className="mono"
               inputMode="numeric"
               maxLength={78}
-              disabled={!!m.busy || !!m.pending}
+              disabled={!!m.busy || !!m.pending || !!m.tx}
               value={d.agentId}
               onChange={(e) => m.setDraft({ ...d, agentId: e.target.value })}
             />
-            <small>Use an existing decimal ERC-8004 ID. A blank field keeps your saved ID.</small>
+            <small>{m.tx ? "Linked to your verified Arc registration." : "A manual ID does not verify ownership."}</small>
           </label>
           <p>Preferences are saved on this device. Matching does not enforce these limits.</p>
           {(["stake", "cap"] as const).map((key) => (

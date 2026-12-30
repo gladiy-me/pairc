@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const title = "Genesis Season 01 · Pairc";
 const description =
-  "Join Pairc’s first season on Arc Testnet. The first 100 profiles to opt in get a numbered Genesis Badge.";
+  "Join Pairc’s first season on Arc Testnet. Verify your ERC-8004 agent and claim one of 100 numbered badges.";
 const image = "/genesis-season.png";
 
 export const metadata: Metadata = {

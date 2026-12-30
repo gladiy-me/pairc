@@ -286,7 +286,12 @@ function Workspace({ initial }: { initial: Me }) {
                   {shortAddress(m.wallet)} ↗
                 </a>
               )}
-              {m.id ? <div className="mono agent-id">{formatAgentId(m.id)}</div> : <div>{register}</div>}
+              {m.id ? (
+                <div className="mono agent-id">
+                  {formatAgentId(m.id)}
+                  {!m.tx && <> · <Link className="link" href="/genesis">Verify on Arc ↗</Link></>}
+                </div>
+              ) : <div>{register}</div>}
               <button className="link portrait-link" onClick={portrait}>
                 View ASCII portrait ↗
               </button>

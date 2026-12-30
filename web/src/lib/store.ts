@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { openContact, sealContact } from "./contact";
 import { privateText } from "./privateText";
-import { profilePreview } from "./portrait";
+import { generate, profilePreview } from "./portrait";
 import { securityEvent } from "./security";
 import { negotiate, MockMatchProvider } from "./match";
 import { topics, type Conditions } from "./fit";
@@ -21,6 +21,7 @@ import type { Bounty, Locale, Profile, Proposal, ProposalStatus, Reputation } fr
 
 type ProfileRow = {
   public_id: string;
+  registration_tx: import("viem").Hash | null;
   sealed_contact: string;
   external_ai: boolean;
   contact_rev: number;
@@ -292,7 +293,7 @@ export async function upsertProfile(
        contact_rev=profiles.contact_rev+case when $16::boolean then 1 else 0 end,
        external_ai=coalesce($15::boolean,profiles.external_ai),
        wallet = excluded.wallet,
-       agent_id = excluded.agent_id,
+       agent_id = case when profiles.registration_tx is null then excluded.agent_id else profiles.agent_id end,
        conditions = coalesce($11::jsonb, profiles.conditions),
        offer_topics = excluded.offer_topics,
        seek_topics = excluded.seek_topics,
@@ -404,7 +405,10 @@ export async function inboxFor(ownerKey: string, includeContact = true) {
         wallet: shared ? peer.wallet : "",
         agentId: shared ? peer.agent_id : "",
         demo: false,
-        portrait: profilePreview(peer.public_id, peer.agent_id).seed,
+        // A registered portrait is linkable to a public wallet. Reveal it only after mutual consent.
+        portrait: shared && peer.registration_tx
+          ? generate({ tx: peer.registration_tx, id: peer.agent_id, demo: false }).seed
+          : profilePreview(peer.public_id, peer.agent_id).seed,
       },
       myStatus,
       theirStatus,

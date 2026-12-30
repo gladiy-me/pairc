@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { encodeFunctionData, isHash, type Hash } from "viem";
-import { useAccount, usePublicClient, useSendTransaction, useSwitchChain } from "wagmi";
-import { ARC_IDENTITY, arcTestnet, isAddress } from "@/lib/chain";
-import { agentIdFromReceipt, agentRegistrationUri, identityRegistryAbi } from "@/lib/identity";
+import { useAccount } from "wagmi";
+import { useArcRegistration } from "@/components/useArcRegistration";
 import { isErc8004AgentId } from "@/lib/agentId";
 import { preferences, inboxEvent, matchStatus, type Brief, type Me, type Match, type InboxEvent } from "@/lib/member";
 
@@ -128,49 +126,19 @@ function fromProfile(profile: Me["profile"]): Brief {
 }
 
 export function useMember(initial: Me, refresh: () => void) {
-  const { address, chainId } = useAccount();
-  const client = usePublicClient({ chainId: arcTestnet.id });
-  const { switchChainAsync } = useSwitchChain();
-  const { sendTransactionAsync } = useSendTransaction();
+  const { address } = useAccount();
   const [profile, setProfile] = useState(initial.profile);
   const [circle, setCircle] = useState(initial.circleAddress);
   const [draft, setDraft] = useState(() => fromProfile(initial.profile));
   const [prefs, setPrefs] = useState(() => preferences(read("pairc-agent-prefs")));
   const [savedPrefs, setSavedPrefs] = useState(prefs);
-  const [tx, setTx] = useState("");
+  const [tx, setTx] = useState(initial.registrationTx || "");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const wallet = initial.viewer.address || profile?.wallet || address || "";
   const id = profile?.agentId || "";
-  const pendingKey = "pairc-registration:5042002:" + wallet.toLowerCase();
-  const [pending, setPending] = useState(() => read(pendingKey));
+  const registration = useArcRegistration(profile?.id || "", initial.viewer.address || "", id, !!tx);
   const lock = useRef(false);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  useEffect(() => {
-    setPending(read(pendingKey));
-  }, [pendingKey]);
-  useEffect(() => {
-    setTx("");
-    const hash = read("pairc-portrait-tx:" + id);
-    if (!id || !isHash(hash) || !client) return;
-    let current = true;
-    client
-      .getTransactionReceipt({ hash })
-      .then((r) => {
-        if (current && agentIdFromReceipt(r) === id) setTx(hash);
-      })
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [id, client]);
-
   async function perform(task: string, fn: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -210,55 +178,15 @@ export function useMember(initial: Me, refresh: () => void) {
   }
   async function registerAgent() {
     await perform("register", async () => {
-      if (!profile) throw Error("Save your brief first.");
-      if (!address || !isAddress(wallet) || address.toLowerCase() !== wallet.toLowerCase())
-        throw Error("Connect the wallet you signed in with.");
-      if (!client) throw Error("Arc Testnet is unavailable.");
-      let hash: Hash;
-      if (isHash(pending)) hash = pending;
-      else {
-        if (id) return;
-        if (draft.agentId.trim()) throw Error("Save or clear the manual agent ID before registering.");
-        if (chainId !== arcTestnet.id) await switchChainAsync({ chainId: arcTestnet.id });
-        if (!alive.current) return;
-        const data = encodeFunctionData({
-          abi: identityRegistryAbi,
-          functionName: "register",
-          args: [agentRegistrationUri(location.origin)],
-        });
-        hash = await sendTransactionAsync({ account: address, chainId: arcTestnet.id, to: ARC_IDENTITY, data });
-        setPending(hash);
-        store(pendingKey, hash);
-      }
-      setNote("Waiting for Arc confirmation…");
-      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 90000 });
-      if (!alive.current) return;
-      if (receipt.status !== "success") {
-        setPending("");
-        store(pendingKey, "");
-        throw Error("Registration reverted. You can try again.");
-      }
-      const agentId = agentIdFromReceipt(receipt);
-      if (
-        !agentId ||
-        receipt.from.toLowerCase() !== address.toLowerCase() ||
-        receipt.to?.toLowerCase() !== ARC_IDENTITY.toLowerCase()
-      )
-        throw Error("Check the transaction in Arc Explorer before continuing.");
-      const confirmedHash = receipt.transactionHash;
-      store(pendingKey, confirmedHash);
-      setPending(confirmedHash);
-      store("pairc-portrait-tx:" + agentId, confirmedHash);
-      try {
-        await persist({ ...fromProfile(profile), agentId });
-      } catch {
-        throw Error("Registered on Arc. Check registration again to finish saving without a new transaction.");
-      }
-      setDraft((prev) => ({ ...prev, agentId }));
-      setTx(confirmedHash);
-      store(pendingKey, "");
-      setPending("");
-      setNote("Registered on Arc Testnet.");
+      if (!profile || !initial.viewer.address) throw Error("Sign in with your registration wallet.");
+      if (!registration.pending && draft.agentId.trim())
+        throw Error("Verify your existing registration on the Genesis page.");
+      const proof = await registration.run();
+      if (!proof) return;
+      setProfile({ ...profile, agentId: proof.id });
+      setDraft((prev) => ({ ...prev, agentId: proof.id }));
+      setTx(proof.tx);
+      refresh();
     });
   }
   async function provision() {
@@ -276,8 +204,8 @@ export function useMember(initial: Me, refresh: () => void) {
     circle,
     tx,
     busy,
-    pending: isHash(pending) ? pending : "",
-    note,
+    pending: registration.pending,
+    note: note || registration.note,
     setNote,
     prefs,
     setPrefs,

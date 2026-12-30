@@ -89,6 +89,8 @@
   background: white;
 }
 .gen-download {
+  display: inline-flex;
+  align-items: center;
   margin-top: 26px;
   min-height: 44px;
   color: var(--violet);
@@ -194,5 +196,71 @@
   }
   .gen-note {
     margin-top: 12px;
+  }
+}
+.gen-register details {
+  margin-top: 16px;
+  font-size: 15px;
+}
+.gen-register summary,
+.gen-link {
+  cursor: pointer;
+  color: var(--violet);
+}
+.gen-register label {
+  display: block;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.gen-register input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border: var(--line);
+  border-radius: 12px;
+  font:
+    16px var(--font-geist-mono),
+    monospace;
+}
+.gen-register button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.gen-proof {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.gen-proof span {
+  display: block;
+  font:
+    14px var(--font-geist-mono),
+    monospace;
+}
+.gen-link {
+  display: inline-flex;
+  font-size: 14px;
+  min-height: 44px;
+  align-items: center;
+  margin-right: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.gen-hero > div {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gen-reveal canvas {
+    animation: arc-arrive 0.6s ease-out both;
+  }
+  @keyframes arc-arrive {
+    from {
+      transform: translateY(12px) rotate(0deg);
+      opacity: 0.2;
+    }
+    to {
+      transform: rotate(4deg);
+      opacity: 1;
+    }
   }
 }

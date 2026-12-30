@@ -5,6 +5,7 @@ import { registeredIds } from "./portrait";
 export { ARC_IDENTITY };
 
 export const identityRegistryAbi = parseAbi([
+  "function ownerOf(uint256 agentId) view returns (address)",
   "function register(string agentURI) returns (uint256 agentId)",
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
 ]);

@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: 46% 54%;
   align-items: center;
-  padding: clamp(60px, 8vw, 106px) 0;
+  padding: clamp(44px, 5vw, 72px) 0;
 }
 .pair-home h1,
 .pair-home h2,
@@ -165,7 +165,7 @@
   .pair-home .lead {
     grid-template-columns: 1fr;
     gap: 22px;
-    padding: 36px 0;
+    padding: 28px 0 32px;
   }
   .pair-home .lead p {
     max-width: 410px;
@@ -197,8 +197,84 @@
     padding: 36px 0;
   }
 }
+
+.pair-home .lead h1 {
+  font-size: clamp(46px, 5vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.064em;
+}
+.pair-home .lead h1 i {
+  color: #00addf;
+}
+.pair-home .lead h1 i:nth-of-type(2) {
+  color: #4425d4;
+}
+.pair-home .lead h1 i:last-child {
+  color: #f82e79;
+}
+.meeting .transport {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+}
+.meeting .transport:hover {
+  color: #4425d4;
+}
+.meeting .chapters {
+  display: flex;
+  gap: 8px;
+  margin: 0 auto;
+  width: 91%;
+}
+.meeting .chapters button {
+  flex: 1;
+  position: relative;
+  font-size: clamp(11px, 1vw, 13px);
+  padding: 10px 0;
+  color: #626269;
+}
+.meeting .chapters button[aria-pressed="true"],
+.meeting .chapters button:hover {
+  color: #4425d4;
+}
+.meeting .chapters button:before,
+.meeting .chapters span {
+  position: absolute;
+  height: 2px;
+  inset: 0 0 auto;
+  content: "";
+  background: #e2e1de;
+  transform-origin: left;
+}
+.meeting .chapters button span {
+  background: #00b6ea;
+}
+.meeting .chapters button:nth-child(2) span,
+.steps article:nth-child(2) b:before {
+  background: #4425d4;
+}
+.meeting .chapters button:last-child span,
+.steps article:last-child b:before {
+  background: #fa337d;
+}
+.meeting figcaption {
+  padding: 0 8px;
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .pair-home .lead h1 {
+    font-size: clamp(40px, 11.8vw, 60px);
+  }
+  .meeting .chapters {
+    width: 100%;
+  }
+  .meeting figcaption {
+    min-height: 56px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .meeting button {
+  .meeting .transport,
+  .meeting .chapters span {
     display: none;
   }
 }

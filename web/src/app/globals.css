@@ -84,20 +84,25 @@ select {
   background-size: 24px 24px;
 }
 
-.intro-card-glow {
-  animation: pairc-mutual-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Keep pointer feedback separate from drag transforms and keyboard focus. */
+:where(button:enabled, a):is(.rounded-full, .start, .gen-action, .yes, .outlined, .transport, .reward-filter),
+.meeting .chapters button {
+  cursor: pointer;
+  transition: scale 160ms var(--ease-architectural), background-color 150ms ease,
+    color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
-
-@keyframes pairc-mutual-glow {
-  0% {
-    box-shadow: 0 10px 30px -18px rgba(20, 20, 20, 0.28);
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:enabled, a):is(.rounded-full, .start, .gen-action, .yes, .outlined, .transport, .reward-filter):active:not(:focus-visible),
+  .meeting .chapters button:active:not(:focus-visible) {
+    scale: 0.97;
   }
-  45% {
-    box-shadow: 0 0 0 3px #4425d4, 0 18px 40px -16px rgba(68, 37, 212, 0.45);
+  .match-reveal {
+    animation: reveal-contact 200ms var(--ease-architectural) both;
   }
-  100% {
-    box-shadow: 0 10px 30px -18px rgba(20, 20, 20, 0.28);
-  }
+}
+@keyframes reveal-contact {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -108,11 +113,5 @@ select {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .intro-card-glow {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
   }
 }

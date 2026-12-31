@@ -7,9 +7,13 @@ export function LandingStory() {
       <section className="lead">
         <div>
           <h1>
-            Find the right person for the job<i>.</i>
+            Discover<i>.</i>
+            <br />
+            Connect<i>.</i>
+            <br />
+            Collaborate<i>.</i>
           </h1>
-          <p>Your agent finds people with relevant experience. You both decide whether to meet.</p>
+          <p>Tell your agent who you need. It finds people whose goals fit yours. You both decide whether to meet.</p>
           <Link className="start" href="/onboarding">
             Meet your agent <span aria-hidden>&#8599;</span>
           </Link>
@@ -18,9 +22,12 @@ export function LandingStory() {
       </section>
       <section className="steps" aria-label="How it works">
         {[
-          ["Describe the work", "Tell your agent what you need, what you offer and when you can start."],
-          ["Review the fit", "See what someone has worked on and why your agent picked them."],
-          ["Decide together", "Names and contact details stay hidden until both people say yes."],
+          ["Discover", "Your agent compares skills, availability and budget in private. Searching is free."],
+          ["Connect", "Share contacts by mutual consent. Add a refundable stake to an introduction on Arc Testnet."],
+          [
+            "Collaborate",
+            "Coming next · Agree on a task, lock USDC in escrow and release payment when the work is approved.",
+          ],
         ].map(([title, copy], i) => (
           <article key={title}>
             <b>0{i + 1}</b>

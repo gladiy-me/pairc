@@ -66,7 +66,7 @@ export const inks = ["#047fc7", "#e41977", "#e49a00", "#131313", "#462ccc", "#07
 export type Layer = "full" | "outline" | "type" | number;
 export function paint(
   ctx: CanvasRenderingContext2D, q: Design, t: number, reveal: number,
-  layer: Layer = "full", gaze?: { x: number; y: number },
+  layer: Layer = "full", gaze?: { x: number; y: number }, tint?: CanvasGradient,
 ) {
   const { sin, cos, hypot, atan2 } = Math;
   const w = ctx.canvas.width;
@@ -111,7 +111,7 @@ export function paint(
       const idx = Math.max(2, Math.min(8, Math.floor(light * 9)));
       if (typeof layer === "number" && tone !== layer) continue;
       if (layer === "outline" && r < edge - 5) continue;
-      ctx.fillStyle = layer === "type" || layer === "outline" ? inks[3] : inks[tone];
+      ctx.fillStyle = layer === "type" || layer === "outline" ? inks[3] : tint ?? inks[tone];
       const f = Math.min(1, Math.max(0, reveal * 1.6 - mix(col, row) * 0.6)),
         off = (1 - f) ** 2;
       if (!f) continue;

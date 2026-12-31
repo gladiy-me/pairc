@@ -1,5 +1,7 @@
 "use client";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { chapters, chapterAt, endTime, makeEncounter } from "../lib/encounter";
 import { samples, generate, paint, type Design } from "../lib/portrait";
 
 export function SampleFace() {
@@ -9,124 +11,144 @@ export function SampleFace() {
   }, []);
   return <canvas aria-hidden ref={ref} width={240} height={240} style={{ width: 64, height: 64, flexShrink: 0 }} />;
 }
-export function MeetingCanvas({ pair, onStep }: { pair?: [Design, Design]; onStep?: (step: number) => void }) {
+
+export function SampleMatch() {
+  const [pair] = useState<[Design, Design]>(() => [generate(samples[0]), generate(samples[1])]);
+  return (
+    <div className="mx-auto mt-3 w-full max-w-[264px]" aria-hidden="true">
+      <MeetingCanvas pair={pair} />
+    </div>
+  );
+}
+
+const captions = [
+  "Searching for a Solidity developer",
+  "A developer fits the brief",
+  "Both owners say yes",
+  "It’s a match",
+  "Locking test USDC",
+  "Work approved · test USDC credited",
+];
+type Playback = { start: number; run: number };
+
+export function MeetingCanvas({
+  pair,
+  playback,
+  paused,
+  onProgress,
+}: {
+  pair?: [Design, Design];
+  playback?: Playback;
+  paused?: boolean;
+  onProgress?: (time: number) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const position = useRef(0);
   useEffect(() => {
-    const ctx = ref.current!.getContext("2d")!;
-    const faces = (pair ?? samples.slice(0, 2).map(generate)).map((design) => {
-      const el = document.createElement("canvas");
-      el.width = el.height = pair ? 320 : 560;
-      return { el, design, ink: el.getContext("2d")! };
-    });
+    position.current = playback?.start ?? 0;
+  }, [playback]);
+  useEffect(() => {
+    const canvas = ref.current!,
+      ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const draw = makeEncounter(ctx, pair);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let id = 0,
-      start = 0,
-      last = -100;
-    function draw(now: number) {
-      if (!start) start = now;
-      const t = motion.matches ? 5 : Math.min((now - start) / (pair ? 600 : 1000), 5);
-      if (now - last > 48 || t === 5) {
+    const end = pair ? 4.65 : endTime;
+    let frame = 0,
+      last = 0,
+      visible = false;
+    function tick(now: number) {
+      if (!last) last = now;
+      if (now - last >= 1000 / 32) {
+        position.current = Math.min(end, position.current + Math.min(now - last, 100) / 1000);
         last = now;
-        onStep?.(t < 1.6 ? 0 : t < 3.6 ? 1 : 2);
-        const ratio = ctx.canvas.width / 600;
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.clearRect(0, 0, 600, 300);
-        const f = Math.min(t / 3.5, 1),
-          p = f * f * (3 - 2 * f);
-        for (const [i, { el, design, ink }] of faces.entries()) {
-          const dir = i ? -1 : 1;
-          paint(ink, design, t, 1, "full", pair ? { x: dir * 0.8, y: 0 } : undefined);
-          if (!pair) {
-            ink.globalCompositeOperation = "source-in";
-            const color = ink.createLinearGradient(-60, -65, 60, 78);
-            color.addColorStop(0, i ? "#fa337d" : "#4425d4");
-            color.addColorStop(0.52, i ? "#ee1670" : "#00aedf");
-            color.addColorStop(1, i ? "#6723db" : "#0086c8");
-            ink.fillStyle = color;
-            ink.fillRect(-112, -112, 224, 224);
-            ink.globalCompositeOperation = "source-over";
-          }
-          const hop = pair && t > 3.6 ? 26 * Math.sin(Math.PI * Math.min(1, (t - 3.6) / 0.85)) : 0;
-          ctx.save();
-          ctx.translate(300 - dir * (189 - (pair ? 46 : 25) * p), 145 + dir * 6 * Math.sin(t * 2) - hop);
-          ctx.rotate(dir * (0.05 + p * 0.11));
-          ctx.drawImage(el, -126, -126, 252, 252);
-          ctx.restore();
-        }
-        ctx.font = pair ? "bold 18px monospace" : "bold 12px monospace";
-        ctx.textAlign = "center";
-        for (const r of [-1, 1])
-          for (let n = 0; n < 21; n += pair ? 2 : 1) {
-            if (Math.abs(n - 10) < (pair ? 4 : 2) && t >= 3.6) continue;
-            ctx.fillStyle = r === 1 ? "#00a4de" : "#fa337d";
-            ctx.globalAlpha = 0.4 + 0.6 * Math.pow(Math.sin(n * 0.27 + r * t * 2), 2);
-            ctx.fillText(
-              "01+/01:"[(n + Math.floor(t * 5) + r + 7) % 7],
-              300 + (n - 10) * (8.3 - (pair ? 3.5 : 2.2) * p),
-              148 + 22 * r * Math.sin((n * Math.PI) / 10),
-            );
-          }
-        ctx.globalAlpha = 1;
-        if (t >= 3.6) {
-          ctx.save();
-          ctx.translate(300, 144);
-          const scale = (pair ? 1.35 : 1) * Math.min(1, (t - 3.6) * 3);
-          ctx.scale(scale, scale);
-          ctx.fillStyle = "#4425d4";
-          ctx.beginPath();
-          ctx.moveTo(0, -18);
-          for (let n = 0; n < 4; n++) {
-            ctx.quadraticCurveTo(0, 0, 18 * Math.cos((n * Math.PI) / 2), 18 * Math.sin((n * Math.PI) / 2));
-          }
-          ctx.fill();
-          ctx.restore();
-        }
+        draw(position.current);
+        onProgress?.(position.current);
       }
-      if (t < 5) id = requestAnimationFrame(draw);
+      if (position.current < end) frame = requestAnimationFrame(tick);
     }
-    function reset() {
-      cancelAnimationFrame(id);
-      start = 0;
-      last = -100;
-      id = requestAnimationFrame(draw);
+    function sync() {
+      cancelAnimationFrame(frame);
+      last = 0;
+      const t = motion.matches ? (pair ? end : [2.6, 6.2, 9.24][chapterAt(playback?.start ?? 3.2)]) : position.current;
+      draw(t);
+      onProgress?.(t);
+      if (visible && !document.hidden && !motion.matches && !paused && position.current < end)
+        frame = requestAnimationFrame(tick);
     }
-    reset();
-    motion.addEventListener("change", reset);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(canvas);
+    sync();
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
     return () => {
-      motion.removeEventListener("change", reset);
-      cancelAnimationFrame(id);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
     };
-  }, [pair, onStep]);
+  }, [pair, playback, paused, onProgress]);
   return (
     <canvas
       ref={ref}
-      width={pair ? 600 : 1200}
-      height={pair ? 300 : 600}
+      style={{ display: "block", width: "100%", height: "auto" }}
+      width={1200}
+      height={600}
       role="img"
       aria-label={
         pair
-          ? "Your ASCII agents exchange signals and meet."
-          : "Two ASCII agents exchange signals and find a potential match."
+          ? "Your two ASCII agents form the PAIRC symbol."
+          : "Two ASCII agents discover a match, connect and illustrate a future USDC payment."
       }
     />
   );
 }
 
 export function Meeting() {
-  const [run, setRun] = useState(0);
-  const [step, setStep] = useState(0);
+  const [playback, set] = useState<Playback>();
+  const [paused, pause] = useState(false);
+  const [time, progress] = useState(0);
+  const index = chapterAt(time),
+    done = time >= endTime;
+  function seek(i: number) {
+    set((prev) => ({ start: chapters[i], run: (prev?.run ?? 0) + 1 }));
+    pause(false);
+  }
   return (
     <figure className="meeting">
-      <MeetingCanvas key={run} onStep={setStep} />
+      <MeetingCanvas playback={playback} paused={paused} onProgress={progress} />
       <figcaption>
-        <span>Example</span>
+        <span>{index === 2 ? "Concept" : "Demo"}</span>
         <strong>
-          {["Looking for a contract auditor", "Found an Arc specialist", "Four USDC contracts reviewed"][step]}
+          {captions[time < 1.6 ? 0 : time < 3.2 ? 1 : time < 5.32 ? 2 : time < 7.6 ? 3 : time < 9.85 ? 4 : 5]}
         </strong>
-        <button type="button" onClick={() => setRun((n) => n + 1)} aria-label="Replay example">
-          ↻
+        <button
+          type="button"
+          className="transport"
+          aria-label={done ? "Replay example" : paused ? "Play example" : "Pause example"}
+          onClick={() => (done ? seek(0) : pause(!paused))}
+        >
+          {done ? <RotateCcw size={16} /> : paused ? <Play size={16} /> : <Pause size={16} />}
         </button>
       </figcaption>
+      <div className="chapters" role="group" aria-label="Example chapters">
+        {["Discover", "Connect", "Collaborate"].map((name, i) => (
+          <button type="button" key={name} onClick={() => seek(i)} aria-pressed={i === index}>
+            <span
+              style={{
+                transform:
+                  "scaleX(" +
+                  Math.max(0, Math.min(1, (time - chapters[i]) / ((chapters[i + 1] ?? endTime) - chapters[i]))) +
+                  ")",
+              }}
+            />
+            {name}
+          </button>
+        ))}
+      </div>
     </figure>
   );
 }

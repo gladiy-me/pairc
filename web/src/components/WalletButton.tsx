@@ -238,7 +238,7 @@ export function WalletButton({ inline = false, registration = false }: { inline?
           type="button"
           disabled={isPending}
           onClick={onConnect}
-          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-normal text-white transition-colors duration-150 hover:bg-brand-hover"
+          className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full border border-border-strong bg-transparent px-4 text-[14px] font-medium text-ink-primary hover:bg-surface-subtle"
         >
           Connect wallet
         </button>

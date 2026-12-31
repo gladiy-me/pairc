@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { SampleFace } from "./Meeting";
+import { SampleFace, SampleMatch } from "./Meeting";
 import { PaircMark } from "@/components/PaircMark";
 import { trustLine, whyYouFit } from "@/lib/introCopy";
 
@@ -85,7 +85,7 @@ export function IntroCard({
         startX.current = null;
         setDrag(0);
       }}
-      className={`relative touch-pan-y rounded-[28px] bg-surface p-5 shadow-card sm:p-6 ${mutual ? "intro-card-glow" : ""}`}
+      className="relative touch-pan-y rounded-[28px] bg-surface p-5 shadow-card sm:p-6"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -107,6 +107,7 @@ export function IntroCard({
       <p className="mt-3 text-[14px] text-ink-secondary">{trustLine(item.acceptedCount)}</p>
       <p className="mt-4 text-[16px] leading-[1.5] text-ink-primary">{item.offer}</p>
 
+      {mutual && item.example ? <SampleMatch /> : (
       <div className="mt-5">
         <p className="text-[13px] font-medium text-ink-muted">Why you fit</p>
         {item.keywordFallback ? (
@@ -115,6 +116,7 @@ export function IntroCard({
         <p className="mt-2 text-[15px] leading-[1.5] text-ink-secondary">{cleanSentence(whyA)}</p>
         <p className="mt-2 text-[15px] leading-[1.5] text-ink-secondary">{cleanSentence(whyB)}</p>
       </div>
+      )}
 
       {item.onchainStatus || item.onchainLabel ? (
         <p className="mt-4 rounded-2xl bg-arc-blue-tint px-4 py-3 text-[14px] font-medium text-arc-blue">
@@ -139,7 +141,7 @@ export function IntroCard({
       ) : null}
 
       {mutual ? (
-        <div className="mt-6 rounded-2xl bg-live-tint px-4 py-3">
+        <div role="status" className="match-reveal mt-4 rounded-2xl bg-live-tint px-4 py-3">
           <p className="text-[15px] font-medium text-ink-primary">You both said yes</p>
           <p className="mt-1 text-[15px] text-ink-secondary">{item.contact || "Contact unlocks here."}</p>
         </div>

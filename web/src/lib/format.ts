@@ -10,6 +10,10 @@ export function formatUsdc(amount: string | number): string {
   return "$" + BigInt(whole).toLocaleString("en-US") + "." + fraction.replace(/0+$/, "").padEnd(2, "0") + " USDC";
 }
 
+export function formatTestUsdc(amount: string | number): string {
+  return formatUsdc(amount).replace(/^\$/, "").replace(/ USDC$/, " test USDC");
+}
+
 export function shortAddress(address: string): string {
   if (address.length < 12) return address;
   return `${address.slice(0, 6)}...${address.slice(-4)}`;

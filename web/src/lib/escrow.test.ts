@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { encodeAbiParameters, encodeEventTopics, parseEventLogs, zeroHash, getAddress } from "viem";
 import { escrow, tokenId, participant } from "./escrow";
 import { units } from "./money";
-import { formatUsdc } from "./format";
+import { formatTestUsdc, formatUsdc } from "./format";
 import addresses from "./deployments.arc.json";
 
 test("exact USDC ranges and display", () => {
   assert.equal(units("0.100001", "intro"), 100001n);
   assert.equal(units("100000", "bounty"), 100000000000n);
+  assert.equal(formatTestUsdc("400"), "400.00 test USDC");
+  assert.equal(formatTestUsdc("1000.000001"), "1,000.000001 test USDC");
   assert.equal(formatUsdc("1.000001"), "$1.000001 USDC");
   for (const amount of ["0", "0.999999", "100000.000001", "1.0000001", "2e4", "-1"])
     assert.throws(() => units(amount, "bounty"));

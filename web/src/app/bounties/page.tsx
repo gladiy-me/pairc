@@ -5,7 +5,8 @@ import { Modal } from "@/components/Modal";
 import { OnchainStatus } from "@/components/OnchainStatus";
 import { SettlementNote } from "@/components/SettlementNote";
 import { explorerAddress } from "@/lib/chain";
-import { formatUsdc, shortHash } from "@/lib/format";
+import { LoadingPreview } from "@/components/LoadingPreview";
+import { formatTestUsdc, shortHash } from "@/lib/format";
 import deployments from "@/lib/deployments.arc.json";
 
 type Bounty = {
@@ -65,17 +66,24 @@ export default function BountiesPage() {
   const [referNote, setReferNote] = useState("");
   const [referStatus, setReferStatus] = useState("");
 
+  const [loading, setLoading] = useState(true);
   async function load() {
-    const res = await fetch("/api/bounties");
-    const data = await res.json();
-    if (res.ok) {
-      setError("");
-      setItems(data.items);
-    } else if (res.status === 401) {
-      setError("");
-      setItems(EXAMPLE_REWARDS);
-    } else {
-      setError(data.error || "Could not load rewards.");
+    try {
+      const res = await fetch("/api/bounties");
+      const data = await res.json();
+      if (res.ok) {
+        setError("");
+        setItems(data.items);
+      } else if (res.status === 401) {
+        setError("");
+        setItems(EXAMPLE_REWARDS);
+      } else {
+        setError(data.error || "Could not load rewards.");
+      }
+    } catch {
+      setError("Could not load rewards. Please refresh.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -172,13 +180,14 @@ export default function BountiesPage() {
         </button>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-x-1 gap-y-0 border-y border-border-subtle py-2">
         {FILTERS.map((item) => (
           <button
             key={item}
             type="button"
+            aria-pressed={filter === item}
             onClick={() => setFilter(item)}
-            className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-full px-3 text-[13px] ${filter === item ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+            className={`reward-filter inline-flex min-h-11 items-center justify-center rounded-xl px-2.5 text-[13px] ${filter === item ? "bg-brand-tint font-medium text-brand" : "text-ink-secondary hover:bg-surface-subtle"}`}
           >
             {item}
           </button>
@@ -186,7 +195,7 @@ export default function BountiesPage() {
         <button
           type="button"
           onClick={() => setSort(sort === "amount" ? "newest" : "amount")}
-          className="ml-auto inline-flex min-h-12 items-center rounded-full bg-surface px-3 text-[13px] text-ink-secondary shadow-card"
+          className="reward-filter ml-auto inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-ink-secondary hover:text-brand"
         >
           {sort === "amount" ? "Sort: Highest USDC" : "Sort: Newest"}
         </button>
@@ -195,34 +204,36 @@ export default function BountiesPage() {
       {error ? <p className="mt-4 text-[14px] text-signal-terracotta">{error}</p> : null}
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {loading && <><LoadingPreview kind="reward" /><LoadingPreview kind="reward" /></>}
+        {!loading && !error && !visible.length && (
+          <div className="py-6 text-ink-secondary" role="status">
+            <p>{filter === "All" ? "No rewards yet." : "No rewards in this category yet."}</p>
+            {filter !== "All" && <button className="min-h-12 text-brand" onClick={() => setFilter("All")}>Show all rewards</button>}
+          </div>
+        )}
         {visible.map((item) => (
           <article key={item.id} className="rounded-[28px] bg-surface p-6 shadow-card">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="break-all font-mono text-[18px] font-medium tabular text-bounty">{formatTestUsdc(item.amountUsdc)}</p>
               <span className="rounded-full bg-live-tint px-2 py-0.5 text-[12px] text-ink-primary">
-                {item.onchain ? item.onchain.label : item.status === "open" ? "Open" : item.status}
+                {item.demo ? "Demo" : item.onchain ? item.onchain.label : item.status === "open" ? "Open" : item.status}
               </span>
             </div>
             <h2 className="mt-3 break-words text-[18px] font-medium tracking-[-0.015em]">{item.brief}</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {item.demo ? (
-                <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[12px] text-ink-secondary">
-                  Example
-                </span>
-              ) : null}
-              {item.needCommitment !== "example" ? (
+            {item.needCommitment !== "example" ? (
+              <div className="mt-3">
                 <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[12px] text-ink-muted">
                   {shortHash(item.needCommitment)}
                 </span>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
             <p className="mt-4 text-[13px] text-ink-muted">The reward pays the connector after both people confirm.</p>
-            <a
+            {!item.demo && <a
               href={explorerAddress(deployments.bountyEscrow)}
               className="mt-2 inline-flex min-h-12 items-center text-[14px] font-medium text-brand"
             >
               View on Arc explorer
-            </a>
+            </a>}
             {item.onchain ? (
               <p className="mt-2">
                 <OnchainStatus

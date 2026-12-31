@@ -25,6 +25,7 @@ import {
   type Match,
 } from "@/lib/member";
 import { api, useFeed, useInbox, useMember } from "./useMember";
+import { LoadingPreview } from "@/components/LoadingPreview";
 import { Encounter, Portrait } from "./Portrait";
 import { BriefPanel, Register } from "./Brief";
 import { MatchList, Rewards, Deposits, Tx, FeedState } from "./Activity";
@@ -108,7 +109,7 @@ export default function MePage() {
   return (
     <div className="cabinet">
       {session === undefined ? (
-        <p role="status">Opening workspace…</p>
+        <LoadingPreview kind="workspace" />
       ) : session === "error" ? (
         <FeedState error retry={() => setVersion((v) => v + 1)} />
       ) : session === null ? (

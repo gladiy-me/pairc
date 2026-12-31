@@ -26,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "overrides": {
+    "ws": "8.23.4",
     "next": { "postcss": "8.5.35", "sharp": "0.35.6" }
   },
   "devDependencies": {

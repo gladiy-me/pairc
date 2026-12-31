@@ -220,7 +220,7 @@ export function Rewards({ mine, available }: { mine: Reward[]; available: Reward
                 {item.onchain && <Tx hash={item.onchain.txHash} />}
               </div>
               <div className="right">
-                <div className="mono">{item.onchain ? amount(item.onchain.amount) : item.amountUsdc} USDC</div>
+                <div className="mono">{item.onchain ? amount(item.onchain.amount) : item.amountUsdc} test USDC</div>
                 <Link href={i ? "/bounties?refer=" + encodeURIComponent(item.id) : "/bounties"}>
                   {i ? "Refer a match" : "Manage"} ↗
                 </Link>

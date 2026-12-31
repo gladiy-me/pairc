@@ -28,6 +28,26 @@ export default function GenesisPage() {
                 ? "All 100 spots are taken. You can still create an agent and meet people on Pairc."
                 : "100 spots. Your Arc registration shapes your ASCII agent. Claim a numbered badge and find your first collaborator."}
           </p>
+          <section className="gen-meter" aria-label="Genesis availability">
+            <div>
+              <h2 aria-live="polite">
+                {data
+                  ? full
+                    ? "Season full"
+                    : data.remaining + (data.remaining === 1 ? " spot left" : " spots left")
+                  : "Season availability"}
+              </h2>
+              <span>{data ? taken + " / " + data.capacity + " joined" : "—"}</span>
+            </div>
+            <div className="gen-track" style={{visibility:data?"visible":"hidden"}} aria-hidden="true">
+                {Array.from({ length: data?.capacity ?? 100 }, (_, i) => (
+                  <i key={i} data-fill={number === i + 1 ? "mine" : i < taken ? "joined" : "open"} />
+                ))}
+              </div>
+            <p className="gen-note">
+              Each mark is one spot. Updates every 30 seconds.{number ? " Pink marks your number." : ""}
+            </p>
+          </section>
           <div className="gen-state" aria-live="polite">
             {error ? (
               <>
@@ -98,28 +118,6 @@ export default function GenesisPage() {
           profile={data?.profile}
           registration={proof}
         />
-      </section>
-      <section className="gen-meter" aria-label="Genesis availability">
-        <div>
-          <h2 aria-live="polite">
-            {data
-              ? full
-                ? "Season full"
-                : data.remaining + (data.remaining === 1 ? " spot left" : " spots left")
-              : "Availability pending"}
-          </h2>
-          <span>{data ? taken + " / " + data.capacity + " joined" : "—"}</span>
-        </div>
-        {data && (
-          <div className="gen-track" aria-hidden="true">
-            {Array.from({ length: data.capacity }, (_, i) => (
-              <i key={i} data-fill={number === i + 1 ? "mine" : i < taken ? "joined" : "open"} />
-            ))}
-          </div>
-        )}
-        <p className="gen-note">
-          Each mark is one spot. Updates every 30 seconds.{number ? " Pink marks your number." : ""}
-        </p>
       </section>
       <section className="gen-rules" aria-label="Season details">
         <div>

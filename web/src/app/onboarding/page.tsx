@@ -167,13 +167,14 @@ export default function OnboardingPage() {
       </h1>
 
       {step === 0 ? (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 grid grid-cols-3 gap-2">
           {ROLES.map((role) => (
             <button
               key={role}
               type="button"
+              aria-pressed={draft.role === role}
               onClick={() => setDraft({ ...draft, role })}
-              className={`inline-flex min-h-12 items-center rounded-full px-4 text-[14px] ${draft.role === role ? "bg-brand text-white" : "bg-surface text-ink-secondary shadow-card"}`}
+              className={`inline-flex min-h-12 items-center justify-center rounded-full border border-transparent px-1 text-[14px] ${draft.role === role ? "bg-brand text-white" : "bg-surface text-ink-secondary ring-1 ring-inset ring-border-subtle hover:ring-border-strong"}`}
             >
               {role}
             </button>

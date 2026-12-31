@@ -7,7 +7,8 @@ import { IntroCard, type IntroCardItem } from "@/components/IntroCard";
 import { SettlementNote } from "@/components/SettlementNote";
 import { explorerAddress, explorerTx } from "@/lib/chain";
 import { introEscrowHref } from "@/lib/escrowPrefill";
-import { formatUsdc } from "@/lib/format";
+import { LoadingPreview } from "./LoadingPreview";
+import { formatTestUsdc } from "@/lib/format";
 import { hideName } from "@/lib/introCopy";
 import { KEYWORD_FALLBACK_PREFIX } from "@/lib/match";
 
@@ -58,28 +59,34 @@ export function AgentFeed() {
   const [meAgentId, setMeAgentId] = useState("");
 
   async function load() {
-    const me = await fetch("/api/me");
-    if (me.status === 401) {
-      setSignedIn(false);
-      setItems([]);
-      return;
-    }
-    setSignedIn(true);
-    const meData = (await me.json()) as { profile?: { wallet?: string; agentId?: string } | null };
-    setMeAgentId(meData.profile?.agentId || "");
-    const [inbox, reputation] = await Promise.all([fetch("/api/inbox"), fetch("/api/reputation")]);
-    const inboxData = await inbox.json();
-    if (!inbox.ok) {
-      setError(inboxData.error || "Could not load intros.");
-      return;
-    }
-    setError("");
-    setItems(inboxData.items ?? []);
-    if (reputation.ok) {
-      const data = (await reputation.json()) as { items?: { accepted: number; profile: { id: string } }[] };
-      const next: Record<string, number> = {};
-      for (const row of data.items ?? []) next[row.profile.id] = row.accepted;
-      setAccepted(next);
+    try {
+      const me = await fetch("/api/me");
+      if (me.status === 401) {
+        setError("");
+        setSignedIn(false);
+        setItems([]);
+        return;
+      }
+      if (!me.ok) throw Error("Session unavailable");
+      const meData = (await me.json()) as { profile?: { wallet?: string; agentId?: string } | null };
+      setMeAgentId(meData.profile?.agentId || "");
+      const [inbox, reputation] = await Promise.all([fetch("/api/inbox"), fetch("/api/reputation")]);
+      const inboxData = await inbox.json();
+      if (!inbox.ok) {
+        setError(inboxData.error || "Could not load intros.");
+        return;
+      }
+      setError("");
+      setSignedIn(true);
+      setItems(inboxData.items ?? []);
+      if (reputation.ok) {
+        const data = (await reputation.json()) as { items?: { accepted: number; profile: { id: string } }[] };
+        const next: Record<string, number> = {};
+        for (const row of data.items ?? []) next[row.profile.id] = row.accepted;
+        setAccepted(next);
+      }
+    } catch {
+      setError("Could not load introductions. Please refresh.");
     }
   }
 
@@ -223,7 +230,7 @@ export function AgentFeed() {
               ? `Your agent found ${open.length} ${open.length === 1 ? "person" : "people"} worth a look.`
               : signedIn
                 ? "Find people in Matches. New introductions appear here."
-                : "Loading your agent."}
+                : error ? "" : "Loading your agent."}
       </p>
 
       {error ? (
@@ -238,6 +245,7 @@ export function AgentFeed() {
           <RewardsPanel items={rewards} signedIn={signedIn} />
         ) : null}
 
+        {tab === "intros" && signedIn === null && !error && <LoadingPreview kind="intro" />}
         {tab === "intros" && signedIn === false ? (
           <>
             <IntroCard
@@ -505,10 +513,10 @@ function RewardsPanel({ items, signedIn }: { items: RewardItem[]; signedIn: bool
       ) : null}
       {items.map((item) => (
         <article key={item.id} className="rounded-[28px] bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[20px] font-medium tabular text-bounty">{formatUsdc(item.amountUsdc)}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="break-all font-mono text-[18px] font-medium tabular text-bounty">{formatTestUsdc(item.amountUsdc)}</p>
             {item.demo ? (
-              <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Example</span>
+              <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[12px] font-medium text-ink-secondary">Demo</span>
             ) : (
               <span className="text-[13px] text-ink-muted">{item.status === "open" ? "Open" : item.status}</span>
             )}

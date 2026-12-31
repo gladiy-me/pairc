@@ -166,7 +166,7 @@ export function DiscoveryPanel({
                     <span className="pixel">{r.funded ? "Funded" : "Not funded"}</span>
                   </div>
                   <div className="right">
-                    <div className="mono">{r.amountUsdc} USDC</div>
+                    <div className="mono">{r.amountUsdc} test USDC</div>
                     <Link href={"/bounties?refer=" + encodeURIComponent(r.id)}>Review reward ↗</Link>
                   </div>
                 </div>
